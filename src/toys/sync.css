@@ -1,0 +1,535 @@
+/* Fig. 3 — Two timelines, reconciled.
+   A terminal (local SQLite) and its cloud (PostgreSQL), as two lines on a strip of paper.
+
+   Two things decide the layout. The figure's own width, by container query: lanes side by
+   side from 620px, stacked below. And what the type can hold at that width, which sync.js
+   measures (see fit()) and answers with classes on the figure:
+     .is-tight    rows drop the table and the word "Menu"
+     .is-tighter  rows drop the currency as well
+     .is-terse    the terminal lane drops "(local)"
+     .is-roomy    the key to the strip sits beside the line of prose instead of above it
+     .is-brief    the readout drops the time
+   Nothing here depends on the viewport, or on how large the site sets its mono. */
+
+.sync {
+  container-type: inline-size;
+  --row-h: 26px;
+  --head-h: 30px;
+  --gut: 48px;
+  --bleed: 6px;
+  --cell-w: 4.6rem; /* the width of PENDING and its arrow; sync.js replaces it with the measured one */
+}
+
+/* stretched arrivals must never leak out of the figure */
+.sync .fig__bar {
+  flex-wrap: wrap;
+  row-gap: 2px;
+  overflow: hidden;
+  overflow: clip;
+}
+.sync .fig__body {
+  padding-top: 16px;
+  overflow: hidden;
+  overflow: clip;
+}
+
+/* ---------- status ---------- */
+
+.sync__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75em;
+  flex: none;
+  white-space: nowrap;
+}
+.sync__status-tx {
+  display: inline-block;
+  color: var(--bone);
+  transform-origin: 0 50%;
+}
+.sync__status-tx > span {
+  color: var(--ash);
+}
+.sync__status-tx i,
+.sync__tx i {
+  font-style: normal;
+  color: var(--ash-2);
+  margin-inline: 0.55em;
+}
+.sync__tx i {
+  margin-inline: 0.4em;
+}
+.sync .led.is-sync {
+  background: var(--blue);
+}
+
+.sync__arw {
+  display: inline-block;
+  width: 7px;
+  height: 9px;
+  overflow: visible;
+  vertical-align: -1px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+}
+.sync__arw--r {
+  width: 10px;
+  height: 7px;
+  margin-inline: 0.55em;
+  vertical-align: 0;
+  color: var(--ash);
+}
+
+/* ---------- the strip ---------- */
+
+.sync__strip {
+  height: 86px;
+}
+.sync__svg {
+  width: 100%;
+  height: 86px;
+  overflow: hidden;
+}
+.sync__svg path,
+.sync__svg circle {
+  fill: none;
+  stroke-width: 1;
+}
+.sync__ruler {
+  stroke: var(--ash-2);
+}
+.sync__now {
+  stroke: var(--rule-2);
+}
+.sync__ln--t {
+  stroke: var(--bone);
+}
+.sync__ln--c {
+  stroke: var(--blue);
+}
+.sync__mk,
+.sync__lace {
+  stroke: currentColor;
+}
+.sync__mk--t,
+.sync__lace--t {
+  color: var(--bone);
+}
+.sync__mk--c,
+.sync__lace--c {
+  color: var(--blue);
+}
+.sync__svg .sync__pin.is-done {
+  fill: currentColor;
+}
+/* the event under the pointer, on the paper */
+.sync__hair {
+  visibility: hidden;
+  color: var(--bone);
+}
+.sync__hair--c {
+  color: var(--blue);
+}
+.sync__hair.is-on {
+  visibility: visible;
+}
+.sync__hair path {
+  stroke: var(--rule);
+}
+.sync__hair circle {
+  stroke: currentColor;
+}
+.sync__nib--t {
+  fill: var(--bone);
+}
+.sync__nib--c {
+  fill: var(--blue);
+}
+/* set in the site's label type (.t-label); only the ink is chosen here */
+.sync__lbl {
+  fill: var(--ash);
+}
+.sync__lbl--t {
+  fill: var(--bone);
+}
+.sync__lbl--c {
+  fill: var(--blue);
+}
+.sync__lbl--off {
+  fill: var(--red);
+}
+
+/* ---------- the line of prose, and the key to the strip ---------- */
+
+.sync__cap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 24px;
+  margin-top: 10px;
+}
+.sync__line {
+  min-height: 1.25em;
+  font-family: var(--serif);
+  font-size: 1.1875rem;
+  font-weight: 350;
+  line-height: 1.25;
+  letter-spacing: -0.008em;
+  color: var(--bone);
+  transform-origin: 0 50%;
+}
+/* the key sits under the strip it explains, the line under that. Its two faces share
+   one cell, so swapping them never moves anything else. */
+.sync__key {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1 0 100%;
+  order: -1;
+  justify-items: start;
+  white-space: nowrap;
+}
+.sync__key > span {
+  grid-area: 1 / 1;
+  max-width: 100%;
+}
+.sync__key-a {
+  display: flex;
+  gap: 1.8em;
+}
+/* point at an event and the key reads that one out */
+.sync__key-b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sync__key-b,
+.sync__key.is-read .sync__key-a {
+  visibility: hidden;
+}
+.sync__key.is-read .sync__key-b {
+  visibility: visible;
+}
+.sync__key-b b {
+  font-weight: inherit;
+  color: var(--bone);
+}
+.sync__key-b--c b {
+  color: var(--blue);
+}
+.sync__key-b i {
+  font-style: normal;
+  color: var(--ash-2);
+  margin-inline: 0.6em;
+}
+/* a version is written v44 everywhere, also inside an uppercase label */
+.sync__lc {
+  text-transform: none;
+  color: var(--bone);
+}
+.sync__k {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 0.7em;
+  overflow: visible;
+  vertical-align: -0.5px;
+  fill: none;
+  stroke: var(--bone-2);
+  stroke-width: 1;
+}
+.sync__k.is-done {
+  fill: var(--bone-2);
+}
+.sync__key-b--c .sync__k {
+  stroke: var(--blue);
+}
+.sync__key-b--c .sync__k.is-done {
+  fill: var(--blue);
+}
+
+/* with room to spare, the key moves up beside the line */
+.sync.is-roomy .sync__cap {
+  flex-wrap: nowrap;
+}
+.sync.is-roomy .sync__line {
+  flex: none;
+}
+.sync.is-roomy .sync__key {
+  flex: 1 1 0;
+  min-width: 0;
+  order: 0;
+  justify-items: end;
+}
+/* without, the readout keeps what happened and where it stands, and drops when */
+.sync.is-brief .sync__at {
+  display: none;
+}
+
+/* ---------- lanes ---------- */
+
+.sync__lanes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 14px;
+}
+/* stacked: the cloud is above, so "up" is up; the link runs from the foot of
+   its list to the head of the terminal */
+.sync__lane--c {
+  order: 1;
+}
+.sync__link {
+  order: 2;
+}
+.sync__lane--t {
+  order: 3;
+  border-top: 1px solid var(--rule);
+}
+.sync__lane--c .sync__rules i:last-child {
+  border-bottom-color: var(--rule);
+}
+
+.sync__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: var(--head-h);
+  border-bottom: 1px solid var(--rule);
+}
+.sync__sw {
+  flex: none;
+  width: 14px;
+  height: 1px;
+  background: var(--bone);
+}
+.sync__lane--c .sync__sw {
+  background: var(--blue);
+}
+.sync__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--bone-2);
+}
+.sync__clock {
+  flex: none;
+  margin-left: auto;
+  color: var(--bone);
+  white-space: nowrap;
+  transform-origin: 0 50%;
+}
+.sync__ahead {
+  margin-left: 0.5em;
+}
+.sync__lane--c .sync__ahead {
+  color: var(--blue);
+}
+
+/* the list is a few px wider than its lane so a lit row has room around its text */
+.sync__list {
+  position: relative;
+  height: calc(var(--row-h) * 5);
+  margin-inline: calc(var(--bleed) * -1);
+  padding-inline: var(--bleed);
+  overflow: hidden;
+  overflow: clip;
+}
+.sync__rules i {
+  display: block;
+  height: var(--row-h);
+  border-bottom: 1px solid var(--rule-2);
+}
+.sync__rows {
+  position: absolute;
+  inset: 0;
+}
+.sync__row {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: var(--row-h);
+  transform: translateY(calc(var(--i, 0) * var(--row-h)));
+}
+.sync__row-in {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 8px;
+  align-items: center;
+  height: calc(var(--row-h) - 1px);
+  padding-inline: var(--bleed);
+  transform-origin: 0 50%;
+}
+.sync__row.is-hot .sync__row-in {
+  background: var(--void-3);
+}
+.sync__row.is-hot .sync__cell {
+  color: var(--bone);
+}
+.sync__tx {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--bone);
+}
+.sync__row[data-o='c'] .sync__tx {
+  color: var(--blue);
+}
+/* a row's clock: a version once both sides hold the event, a direction until then */
+.sync__cell {
+  display: inline-block;
+  min-width: var(--cell-w);
+  text-align: right;
+  white-space: nowrap;
+  color: var(--ash);
+  transform-origin: 0 50%;
+}
+.sync__cell.is-wait,
+.sync__cell.is-fly {
+  color: var(--bone);
+}
+.sync__row[data-o='c'] .sync__cell.is-wait,
+.sync__row[data-o='c'] .sync__cell.is-fly {
+  color: var(--blue);
+}
+
+/* what a lane gives up, in this order, when it cannot hold a whole row or a whole name */
+.sync.is-tight .sync__opt,
+.sync.is-tighter .sync__cur,
+.sync.is-terse .sync__name-x {
+  display: none;
+}
+
+/* the widest row, lane head, line and readout there can be, set where nobody sees them:
+   sync.js measures these instead of assuming a type size */
+.sync__sizer {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+.sync__sizer > * {
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-sizing: border-box; /* measured by used width, padding included */
+  width: max-content;
+  white-space: nowrap;
+}
+
+/* ---------- the link ---------- */
+
+.sync__link {
+  position: relative;
+  height: 46px;
+}
+.sync__cable {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: flex;
+  align-items: center;
+  width: 46px;
+  height: 15px;
+  margin: -7.5px 0 0 -23px;
+  rotate: -90deg;
+  overflow: hidden;
+  overflow: clip;
+  color: var(--ash);
+}
+.sync__cable.is-off {
+  color: var(--red);
+}
+.sync__wire {
+  flex: 1;
+  height: 1px;
+  background: var(--rule);
+}
+.sync__plug {
+  flex: none;
+  overflow: visible;
+}
+.sync__plug path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+}
+.sync__plug .sync__plug-w {
+  stroke: var(--rule);
+}
+.sync__flow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.sync__dot {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--p, 0) * 100%);
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 2px;
+  background: var(--bone);
+}
+.sync__dot--c {
+  background: var(--blue);
+}
+
+/* ---------- controls ---------- */
+
+.sync__ctl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sync__tgl-in {
+  display: grid;
+}
+.sync__tgl-in > span {
+  grid-area: 1 / 1;
+  text-align: center;
+  transform-origin: 0 50%;
+}
+.sync__tgl-in > .is-out {
+  visibility: hidden;
+}
+
+/* ---------- narrow ---------- */
+
+@container (max-width: 399.98px) {
+  .sync__line {
+    font-size: 1.0625rem;
+  }
+}
+
+/* ---------- wide: side by side, the link between ---------- */
+
+@container (min-width: 620px) {
+  .sync__lanes {
+    grid-template-columns: minmax(0, 1fr) var(--gut) minmax(0, 1fr);
+  }
+  .sync__lane--t {
+    order: 1;
+    border-top: 0;
+  }
+  .sync__link {
+    order: 2;
+    height: auto;
+  }
+  .sync__lane--c {
+    order: 3;
+  }
+  .sync__lane--c .sync__rules i:last-child {
+    border-bottom-color: var(--rule-2);
+  }
+  .sync__cable {
+    left: 0;
+    top: calc(var(--head-h) - 8px);
+    width: 100%;
+    margin: 0;
+    rotate: none;
+  }
+}

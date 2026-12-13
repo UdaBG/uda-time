@@ -1,0 +1,6 @@
+/* Entry stylesheet: typefaces, tokens, base. Chapters and figures bring their own CSS. */
+@import '@fontsource-variable/newsreader/opsz.css';
+@import '@fontsource-variable/newsreader/opsz-italic.css';
+@import '@fontsource-variable/martian-mono/standard.css';
+@import './tokens.css';
+@import './base.css';

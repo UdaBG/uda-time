@@ -1,0 +1,443 @@
+/* Base: reset, type scale, layout primitives and the small parts every chapter and toy shares. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  background: var(--void);
+  scrollbar-width: none;
+  /* things arrive stretched and the figure bleeds off the edge: none of it may widen the page */
+  overflow-x: clip;
+  /* keyboard focus must not come to rest underneath the fixed bars */
+  scroll-padding-block: calc(var(--top) + 12px) calc(var(--dock) + 12px);
+}
+html::-webkit-scrollbar {
+  display: none;
+}
+/* (the root only: `overflow` on body as well would make body a scroll container of its own,
+   and every pinned scene behind an open sheet would let go of the top of the screen) */
+html.is-locked {
+  overflow: hidden;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--void);
+  color: var(--bone);
+  font-family: var(--serif);
+  font-size: clamp(1rem, 0.86rem + 0.36vw, 1.2rem);
+  line-height: 1.5;
+  font-optical-sizing: auto;
+  font-kerning: normal;
+  font-feature-settings: 'kern', 'liga', 'onum';
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+figure,
+ol,
+ul,
+dl,
+dd,
+blockquote {
+  margin: 0;
+  padding: 0;
+  font-weight: inherit;
+  font-size: inherit;
+}
+ol,
+ul {
+  list-style: none;
+}
+img,
+svg,
+canvas {
+  display: block;
+  max-width: 100%;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  border-radius: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+::selection {
+  background: var(--heat);
+  color: var(--void);
+}
+:focus-visible {
+  outline: 1px solid var(--heat);
+  outline-offset: 3px;
+}
+[hidden] {
+  display: none !important;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip {
+  position: fixed;
+  left: var(--gutter);
+  top: 10px;
+  z-index: 200;
+  padding: 10px 14px;
+  background: var(--bone);
+  color: var(--void);
+  font-family: var(--mono);
+  font-size: 12px;
+  transform: translateY(-200%);
+}
+.skip:focus {
+  transform: none;
+}
+/* the skip link lands here; the whole story does not need a ring around it */
+main:focus,
+main section[tabindex='-1']:focus {
+  outline: none;
+}
+
+/* ---------- type ---------- */
+
+.t-mega {
+  font-style: italic;
+  font-weight: 300;
+  font-size: clamp(9rem, 39vw, 46rem);
+  line-height: 0.74;
+  letter-spacing: -0.045em;
+}
+.t-display {
+  font-weight: 300;
+  font-size: clamp(2.7rem, 1.2rem + 6.3vw, 8.6rem);
+  line-height: 0.94;
+  letter-spacing: -0.028em;
+  text-wrap: balance;
+}
+.t-title {
+  font-weight: 300;
+  font-size: clamp(2.1rem, 1.2rem + 3.3vw, 4.8rem);
+  line-height: 1;
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+}
+.t-lede {
+  font-weight: 350;
+  font-size: clamp(1.28rem, 1rem + 0.9vw, 2rem);
+  line-height: 1.26;
+  letter-spacing: -0.008em;
+  text-wrap: pretty;
+}
+.t-body {
+  font-size: clamp(1rem, 0.9rem + 0.3vw, 1.2rem);
+  line-height: 1.52;
+  color: var(--bone-2);
+  text-wrap: pretty;
+  max-width: 34em;
+}
+.t-body strong,
+.t-lede strong {
+  font-weight: 500;
+  color: var(--bone);
+}
+i,
+em,
+.i {
+  font-style: italic;
+}
+.t-label,
+.t-data {
+  font-family: var(--mono);
+  font-variation-settings: 'wdth' 87, 'wght' 400;
+  font-feature-settings: 'zero' 0, 'tnum';
+  font-style: normal;
+}
+.t-label {
+  font-size: 0.7rem;
+  line-height: 1.5;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ash);
+}
+.t-data {
+  font-size: 0.78rem;
+  line-height: 1.6;
+  letter-spacing: 0.01em;
+}
+@media (min-width: 1500px) {
+  .t-label {
+    font-size: 0.75rem;
+  }
+  .t-data {
+    font-size: 0.78rem;
+  }
+}
+.red {
+  color: var(--heat);
+}
+.blue {
+  color: var(--blue);
+}
+.ash {
+  color: var(--ash);
+}
+.bone {
+  color: var(--bone);
+}
+.nowrap {
+  white-space: nowrap;
+}
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* a "Present" that is literally the present */
+.live {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.live::after {
+  content: '';
+  display: inline-block;
+  width: 0.5em;
+  height: 0.5em;
+  margin-left: 0.5em;
+  border-radius: 50%;
+  background: var(--heat);
+  vertical-align: 0.05em;
+  animation: blink 1s steps(2, jump-none) infinite;
+}
+@keyframes blink {
+  50% {
+    opacity: 0.15;
+  }
+}
+
+/* ---------- layout ---------- */
+
+.wrap {
+  padding-inline: var(--gutter);
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: clamp(12px, 1.6vw, 28px);
+}
+.hairline {
+  height: 1px;
+  background: var(--rule);
+  border: 0;
+  margin: 0;
+}
+
+/* a tall section whose child stays pinned while the section scrolls past */
+.scene {
+  position: relative;
+  height: calc(var(--len, 3) * 100vh);
+  height: calc(var(--len, 3) * 100svh);
+}
+.scene__stick {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: clip;
+}
+
+/* chapter slug: the mono line that stamps every chapter in time */
+.slug {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em 1.6em;
+  align-items: baseline;
+}
+.slug > * + *::before {
+  content: '';
+}
+.slug__no {
+  color: var(--heat);
+}
+
+/* ---------- small shared parts ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7em;
+  min-height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--rule);
+  font-family: var(--mono);
+  font-variation-settings: 'wdth' 87, 'wght' 450;
+  font-size: 0.7rem;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--bone);
+  background: transparent;
+  transition:
+    background 0.25s var(--ease-out),
+    color 0.25s var(--ease-out),
+    border-color 0.25s var(--ease-out);
+  user-select: none;
+  -webkit-user-select: none;
+  white-space: nowrap;
+}
+.btn:hover,
+.btn:focus-visible {
+  background: var(--bone);
+  color: var(--void);
+  border-color: var(--bone);
+}
+.btn[aria-pressed='true'],
+.btn.is-on {
+  background: var(--heat);
+  border-color: var(--heat);
+  color: var(--void);
+}
+.btn:disabled {
+  opacity: 0.35;
+  pointer-events: none;
+}
+.btn--ghost {
+  border-color: transparent;
+  padding-inline: 0;
+}
+.btn--ghost:hover,
+.btn--ghost:focus-visible {
+  background: transparent;
+  color: var(--heat);
+  border-color: transparent;
+}
+
+.kbd {
+  display: inline-block;
+  min-width: 1.7em;
+  padding: 0.1em 0.45em;
+  border: 1px solid var(--rule);
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--bone-2);
+}
+
+.led {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ash-2);
+  vertical-align: 0.02em;
+}
+.led.is-ok {
+  background: var(--bone);
+}
+.led.is-bad {
+  background: var(--red);
+  box-shadow: 0 0 0 3px rgba(255, 74, 31, 0.18);
+}
+.led.is-live {
+  background: var(--heat);
+  animation: blink 1s steps(2, jump-none) infinite;
+}
+
+/* Figures: every interactive demonstration is a numbered figure, like in a paper. */
+.fig {
+  position: relative;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  background: linear-gradient(180deg, rgba(11, 11, 12, 0.72), rgba(11, 11, 12, 0.86));
+}
+.fig__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 38px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--rule-2);
+}
+.fig__body {
+  padding: 14px;
+}
+.fig__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--rule-2);
+}
+.fig__cap {
+  margin-top: 10px;
+  color: var(--ash);
+}
+.fig__cap b {
+  font-weight: 400;
+  color: var(--bone-2);
+}
+
+/* reveal primitives (JS adds .is-in) */
+[data-reveal] {
+  opacity: 0;
+}
+.no-js [data-reveal],
+.reduced [data-reveal] {
+  opacity: 1;
+}
+
+/* (the same, when it is the Motion switch in the top bar that has asked for stillness) */
+.reduced *,
+.reduced *::before,
+.reduced *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

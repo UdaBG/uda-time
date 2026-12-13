@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>lab / threads</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #0b0b0c; color: #e8e2d4; font: 12px/1.4 ui-monospace, Menlo, monospace; overflow: hidden; }
+      canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+      #hud { position: fixed; left: 12px; top: 12px; z-index: 2; white-space: pre; opacity: .8 }
+      #behind { position: fixed; inset: 0; display: grid; place-items: center; font: italic 300 38vw/1 Georgia, serif; color: #e8e2d4; z-index: 0 }
+    </style>
+  </head>
+  <body>
+    <div id="behind">Uda</div>
+    <canvas id="c" style="z-index:1"></canvas>
+    <div id="hud"></div>
+    <script type="module">
+      import * as THREE from 'three'
+      import { Threads, FORM } from '/src/gl/threads.js'
+
+      const q = new URLSearchParams(location.search)
+      const canvas = document.getElementById('c')
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' })
+      renderer.setClearColor(0x000000, 0)
+      const scene = new THREE.Scene()
+      const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200)
+      camera.position.set(0, 0, 6)
+      const threads = new Threads({ count: +(q.get('n') || 620), segments: 110 })
+      scene.add(threads.mesh)
+      window.threads = threads
+      window.renderer = renderer; window.scene = scene; window.camera = camera
+      window.FORM = FORM
+
+      const names = Object.keys(FORM)
+      let a = +(q.get('a') ?? 0), b = +(q.get('b') ?? 0), mix = +(q.get('mix') ?? 0)
+      for (const [k, v] of q) if (threads.u[k] && typeof threads.u[k].value === 'number') threads.u[k].value = +v
+      if (q.get('behind') === '0') document.getElementById('behind').style.display = 'none'
+      threads.setForm(a, b, mix)
+
+      function resize() {
+        const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio, 2)
+        renderer.setPixelRatio(dpr)
+        renderer.setSize(w, h, false)
+        camera.aspect = w / h
+        camera.updateProjectionMatrix()
+        threads.resize(w, h, dpr)
+      }
+      addEventListener('resize', resize)
+      resize()
+
+      addEventListener('keydown', (e) => {
+        if (e.key >= '0' && e.key <= '6') { a = b; b = +e.key; mix = 0; threads.setForm(a, b, 0) }
+      })
+      addEventListener('mousemove', (e) => { if (e.shiftKey) { mix = e.clientX / innerWidth; threads.u.uMix.value = mix } })
+      addEventListener('wheel', (e) => { threads.u.uTravel.value += e.deltaY * 0.02 })
+
+      const hud = document.getElementById('hud')
+      let frames = 0, last = performance.now(), fps = 0
+      const t0 = performance.now()
+      const fixedTime = q.get('time')
+      renderer.setAnimationLoop(() => {
+        const now = performance.now()
+        threads.u.uTime.value = fixedTime != null ? +fixedTime : (now - t0) / 1000
+        renderer.render(scene, camera)
+        frames++
+        if (now - last > 500) { fps = Math.round(frames * 1000 / (now - last)); frames = 0; last = now }
+        hud.textContent = `A ${names[a]}  B ${names[b]}  mix ${mix.toFixed(2)}  ${fps}fps\nkeys 0-6 set target · shift+mouse = mix · wheel = travel`
+      })
+    </script>
+  </body>
+</html>

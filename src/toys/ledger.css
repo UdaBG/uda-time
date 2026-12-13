@@ -1,0 +1,766 @@
+/* Fig. 2 — The past, sealed.
+   An accountant's ledger crossed with a block explorer. Two settings of the same rows:
+   a block per entry (narrow) and a ruled table (>= 680px of container).
+   Red means one thing here: this no longer matches what was sealed. */
+
+.ledger {
+  container: ledger / inline-size;
+  --g: 12px; /* column gap */
+  --lh: 16px; /* the main line */
+  --base: 11px; /* main line sits this far above a row's bottom rule */
+  --row-h: 44px;
+  --c-no: calc(5ch + 2px);
+  --c-amt: calc(9ch + 14px);
+  --c-hex: calc(8ch + 2px);
+  --c-st: calc(7ch + 24px); /* a 9px mark, a gap, and the longest word: ALTERED */
+  --gut: 18px; /* block setting: the margin the chain is drawn in */
+  --pi: 6px; /* inline padding of the amount field */
+  --k: 1; /* touch only: 16px / row font-size, set from JS (keeps iOS from zooming) */
+}
+
+/* stretches leave through the frame, not over the page */
+.fig.ledger {
+  overflow: hidden;
+  overflow: clip;
+}
+
+/* ---------- bar ---------- */
+
+.ledger .fig__bar {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+.ledger__title {
+  white-space: nowrap;
+}
+.ledger__status {
+  display: flex;
+  flex: 1 1 100%; /* its own line in the block setting, so a longer verdict never moves the page */
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.ledger .ledger__status {
+  color: var(--bone-2);
+}
+.ledger__status .led {
+  flex: none;
+  transform: translateY(-1px);
+}
+.ledger__status-text {
+  display: inline-block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap; /* JS picks the longest wording that fits on one line */
+  transform-origin: 0 50%;
+}
+.ledger[data-chain='bad'] .ledger__status {
+  color: var(--red);
+}
+.ledger__status .led.is-busy {
+  background: var(--bone);
+  animation: blink 0.4s steps(2, jump-none) infinite;
+}
+
+/* ---------- strip: the sentence, and what the data is ---------- */
+
+.ledger__strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin-bottom: 12px;
+}
+/* the sentence and a silent twin of its longer form, in one cell */
+.ledger__said {
+  display: grid;
+  justify-items: start;
+}
+.ledger__said > * {
+  grid-area: 1 / 1;
+}
+.ledger__said > [aria-hidden] {
+  visibility: hidden;
+}
+.ledger__line {
+  display: inline-block;
+  font-family: var(--serif);
+  font-size: 1.4rem;
+  font-weight: 350;
+  line-height: 1.12;
+  letter-spacing: -0.014em;
+  color: var(--bone);
+  white-space: nowrap;
+  transform-origin: 0 60%;
+}
+.ledger__note {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: calc(3ch + 0.24em); /* a space, a dot, a space, at this letter-spacing */
+  overflow: hidden;
+  overflow: clip;
+  color: var(--ash);
+}
+.ledger__note > span {
+  position: relative;
+  white-space: nowrap;
+}
+.ledger__note > span + span::before {
+  /* the dot sits in the gap; when its phrase starts a line, it falls outside and is clipped */
+  content: '·';
+  position: absolute;
+  left: calc(-2ch - 0.16em);
+}
+.ledger__note b {
+  font-weight: inherit;
+  color: var(--bone-2);
+}
+
+/* ---------- sheet ---------- */
+
+.ledger__sheet {
+  position: relative;
+}
+.ledger__rows {
+  position: relative;
+  border-top: 1px solid var(--rule);
+  overflow-y: clip; /* entries scroll out under the top rule; the margin marks may still hang left */
+}
+.ledger__rows:empty {
+  min-height: 522px; /* six entries, held open for the few milliseconds the seals take */
+}
+
+/* column heads: read aloud in every setting, drawn only in the table */
+.ledger__head {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.ledger__row {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--c-no) var(--c-no) minmax(0, 1fr) auto;
+  grid-template-areas:
+    'seq time desc desc'
+    'prev prev prev amt'
+    'hash hash hash state';
+  column-gap: 10px;
+  align-items: center;
+  padding: 8px 0 8px var(--gut);
+  transform-origin: 0 50%;
+}
+.ledger__row::before {
+  /* the rule above each entry; the margin stays clear for the chain */
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: var(--gut);
+  right: 0;
+  height: 1px;
+  background: var(--rule-2);
+}
+.ledger__row.is-first::before {
+  display: none;
+}
+.ledger__row.is-ghost {
+  position: absolute;
+  inset: 0 0 auto 0;
+  pointer-events: none;
+}
+
+.ledger__c {
+  position: relative;
+  min-width: 0;
+  line-height: var(--lh);
+  white-space: nowrap;
+}
+.ledger__c--seq {
+  grid-area: seq;
+  color: var(--ash);
+}
+.ledger__c--time {
+  grid-area: time;
+  color: var(--ash);
+}
+.ledger__c--desc {
+  grid-area: desc;
+  min-height: 18px;
+  line-height: 18px;
+  color: var(--bone);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ledger__c--amt {
+  grid-area: amt;
+  display: flex;
+  flex-direction: row-reverse; /* the field comes first in the tab order, the struck figure sits to its left */
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+}
+.ledger__c--prev {
+  grid-area: prev;
+  color: var(--ash);
+}
+.ledger__c--hash {
+  grid-area: hash;
+  min-height: 18px;
+  line-height: 18px;
+  color: var(--bone-2);
+}
+.ledger__c--state {
+  grid-area: state;
+  justify-self: end;
+}
+
+/* inline field names (block setting only). Both are four letters of a monospace, so they align. */
+.ledger__row .ledger__k {
+  display: inline-block;
+  margin-right: 8px;
+  line-height: inherit;
+}
+
+.ledger__v,
+.ledger__now,
+.ledger__sealed {
+  display: inline-block;
+  transform-origin: 0 50%;
+}
+
+/* the hash the journal recorded, once it stops being true */
+.ledger__sealed {
+  position: relative;
+  margin-right: 8px;
+  color: var(--ash);
+  text-decoration: none;
+}
+.ledger__sealed::after,
+.ledger__was-fig::after {
+  content: '';
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  top: 50%;
+  height: 1px;
+  background: var(--red);
+}
+
+/* ---------- amount: the one thing you may touch ---------- */
+
+.ledger__field {
+  position: relative;
+  display: flow-root;
+  width: var(--c-amt);
+}
+.ledger__field::after {
+  /* a dotted rule to write on */
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 5px;
+  border-bottom: 1px dotted var(--ash);
+  pointer-events: none;
+}
+.ledger__field:hover::after,
+.ledger__field:focus-within::after {
+  border-bottom-style: solid;
+  border-bottom-color: var(--bone-2);
+}
+.ledger__in {
+  display: block;
+  width: 100%;
+  height: 34px;
+  margin: 0;
+  padding: 0 var(--pi);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--bone);
+  font: inherit;
+  font-variation-settings: inherit;
+  font-feature-settings: inherit;
+  letter-spacing: inherit;
+  line-height: var(--lh);
+  text-align: right;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.ledger__in:focus,
+.ledger__in:focus-visible {
+  outline: 0;
+}
+.ledger__field::before {
+  /* focus: the house focus ring, drawn around the figure being typed and clear of the
+     correction written above it. Red is not used: nothing is broken yet. */
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 5px;
+  bottom: 5px;
+  border: 1px solid var(--heat, var(--bone));
+  opacity: 0;
+  pointer-events: none;
+}
+.ledger__field:focus-within::before {
+  opacity: 1;
+}
+.ledger__field:focus-within::after {
+  opacity: 0;
+}
+/* iOS zooms the page for inputs under 16px. Lay the field out at 16px, draw it at row size. */
+.ledger.is-touch .ledger__in {
+  width: calc(100% * var(--k));
+  height: calc(34px * var(--k));
+  margin-left: calc(100% * (1 - var(--k)));
+  margin-top: calc(34px * (1 - var(--k)));
+  padding: 0 calc(var(--pi) * var(--k));
+  font-size: 16px;
+  line-height: calc(var(--lh) * var(--k));
+  transform: scale(calc(1 / var(--k)));
+  transform-origin: 100% 100%;
+}
+
+/* the sealed amount, struck. Press it to put it back. */
+.ledger__was {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 4px;
+  color: var(--ash);
+  font: inherit;
+  font-variation-settings: inherit;
+  font-feature-settings: inherit;
+  letter-spacing: inherit;
+  transform-origin: 0 50%;
+}
+.ledger__was-fig {
+  position: relative;
+}
+.ledger__was:hover,
+.ledger__was:focus-visible {
+  color: var(--bone);
+}
+.ledger__was:focus-visible {
+  outline-offset: -3px;
+}
+
+/* ---------- state stamp ---------- */
+
+.ledger__row .ledger__stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 18px;
+  line-height: var(--lh);
+  transform-origin: 0 50%;
+}
+.ledger__stamp svg,
+.ledger__neq {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+}
+
+/* ---------- the chain: this hash is that prev ---------- */
+
+.ledger__link {
+  position: absolute;
+  left: 0;
+  top: -18px; /* up to the middle of the hash line above */
+  width: 11px;
+  height: 61px; /* down to the middle of this entry's prev line */
+  color: var(--ash);
+  pointer-events: none;
+  --cut: 0px;
+}
+.ledger__link-a,
+.ledger__link-b {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  border: 0 solid currentColor;
+}
+.ledger__link-a {
+  top: 0;
+  height: calc(18px - var(--cut));
+  border-width: 1px 0 0 1px;
+}
+.ledger__link-b {
+  top: calc(18px + var(--cut));
+  bottom: 0;
+  border-width: 0 0 1px 1px;
+}
+.ledger__neq {
+  position: absolute;
+  left: -4px;
+  top: 14px;
+  opacity: 0;
+  color: var(--red);
+  transform-origin: 0 50%;
+}
+.ledger__row.is-first .ledger__link-a {
+  display: none;
+}
+.ledger__row.is-first .ledger__link {
+  color: var(--rule);
+}
+/* the open end: the next entry seals onto this */
+.ledger__row.is-head::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 11px;
+  height: 17px;
+  border: 0 solid var(--rule);
+  border-width: 1px 0 0 1px;
+}
+
+/* point at an entry and the link that binds it to the one before lights up */
+.ledger__row:not(.is-cut) .ledger__link {
+  transition: color 0.25s var(--ease-out);
+}
+@media (hover: hover) {
+  .ledger__row:not(.is-cut):not(.is-first):hover .ledger__link {
+    color: var(--bone);
+  }
+}
+
+.ledger.is-reduced .ledger__link {
+  transition: none;
+}
+.ledger.is-reduced .led {
+  animation: none;
+}
+
+/* ---------- states ---------- */
+
+.ledger__row[data-state='altered'] .ledger__in,
+.ledger__row[data-state='altered'] .ledger__stamp,
+.ledger__row[data-state='broken'] .ledger__stamp,
+.ledger__row[data-state='altered'] .ledger__now,
+.ledger__row[data-state='broken'] .ledger__now,
+.ledger__row[data-state='broken'] .ledger__v {
+  color: var(--red);
+}
+.ledger__row[data-state='altered'] .ledger__field::after {
+  border-bottom-style: solid;
+  border-bottom-color: var(--red);
+}
+.ledger__row.is-cut .ledger__link {
+  color: var(--red);
+}
+.ledger__row.is-cut .ledger__link-a,
+.ledger__row.is-cut .ledger__link-b {
+  border-style: dashed;
+}
+.ledger__row.is-pending .ledger__stamp,
+.ledger__row.is-pending .ledger__now {
+  opacity: 0.28;
+}
+.ledger__row.is-probe .ledger__link {
+  color: var(--bone);
+}
+.ledger__row.is-probe.is-cut .ledger__link {
+  color: var(--red);
+}
+
+/* before the figure has been seen, the seals are not on yet */
+.ledger__row.is-unseen .ledger__now,
+.ledger__row.is-unseen .ledger__stamp,
+.ledger__row.is-unseen .ledger__link,
+.ledger__row.is-unseen.is-head::after {
+  opacity: 0;
+}
+/* a restored row that has not had its turn to arrive */
+.ledger__row.is-out {
+  opacity: 0;
+}
+
+/* verify: one hairline, top to bottom */
+.ledger__scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+  background: var(--bone);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* ---------- foot ---------- */
+
+.ledger__ctl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ledger .btn[aria-disabled='true'] {
+  opacity: 0.35;
+  pointer-events: none;
+}
+.ledger__hint {
+  flex: 1 1 100%;
+  min-height: 30px;
+  display: flex;
+  align-items: center;
+}
+.ledger__hint-in {
+  display: inline-block;
+  transform-origin: 0 50%;
+  text-wrap: balance;
+}
+.ledger__hint .kbd {
+  margin-right: 0.3em;
+  letter-spacing: 0;
+}
+
+.ledger__fallback {
+  max-width: 34em;
+  padding: 18px 0;
+  font-family: var(--serif);
+  font-size: 1.1rem;
+  line-height: 1.4;
+  color: var(--bone-2);
+}
+
+/* ---------- narrowest: 320 to 359 ---------- */
+
+@container ledger (max-width: 359px) {
+  .ledger__rows {
+    --gut: 16px;
+    --c-no: 5ch;
+    --c-amt: calc(9ch + 10px);
+    --pi: 4px;
+  }
+  .ledger__row {
+    column-gap: 8px;
+  }
+  .ledger__c--amt {
+    gap: 2px;
+  }
+  .ledger__was {
+    padding: 0 3px;
+  }
+  .ledger__ctl {
+    gap: 6px;
+  }
+  .ledger__ctl .btn {
+    padding: 0 9px;
+  }
+  .ledger__line {
+    font-size: 1.28rem;
+  }
+}
+
+/* ---------- table setting ---------- */
+
+@container ledger (min-width: 680px) {
+  .ledger .fig__bar {
+    flex-wrap: nowrap;
+  }
+  .ledger__status {
+    flex: 0 1 auto;
+    justify-content: flex-end;
+  }
+
+  .ledger__strip {
+    margin-bottom: 8px;
+  }
+  .ledger__note-cur {
+    display: none;
+  }
+
+  .ledger__rows {
+    border-top: 0;
+  }
+  .ledger__rows:empty {
+    min-height: calc(6 * var(--row-h));
+  }
+  .ledger__head,
+  .ledger__row {
+    display: grid;
+    grid-template-columns:
+      var(--c-no) var(--c-no) minmax(0, 1fr) var(--c-amt)
+      var(--c-hex) var(--c-hex) var(--c-st);
+    grid-template-areas: 'seq time desc amt prev hash state';
+    column-gap: var(--g);
+    padding: 0;
+  }
+  .ledger__head {
+    position: static;
+    width: auto;
+    height: 23px;
+    overflow: visible;
+    clip-path: none;
+    align-items: end;
+    border-bottom: 1px solid var(--rule);
+  }
+  .ledger__head > .t-label {
+    padding-bottom: 6px;
+    line-height: 1.2;
+  }
+  .ledger__head > :nth-child(4) {
+    padding-right: var(--pi);
+    text-align: right;
+  }
+
+  .ledger__row {
+    height: var(--row-h);
+    align-items: end;
+  }
+  .ledger__row::before {
+    /* rules run under the journal; the chain rules the rest */
+    grid-column: 1 / 5;
+    left: 0;
+  }
+  .ledger__c {
+    padding-bottom: var(--base);
+  }
+  .ledger__c--desc,
+  .ledger__c--hash {
+    min-height: 0;
+    line-height: var(--lh);
+  }
+  .ledger__c--amt {
+    display: block;
+    padding-bottom: 4px;
+  }
+  .ledger__c--state {
+    justify-self: start;
+  }
+  .ledger__row .ledger__k {
+    display: none;
+  }
+  .ledger__field {
+    width: 100%;
+  }
+  .ledger__field::after {
+    bottom: 3px;
+  }
+  .ledger__field::before {
+    top: 10px;
+    bottom: 5px;
+  }
+  .ledger__in {
+    padding: 11px var(--pi) 7px;
+  }
+  .ledger.is-touch .ledger__in {
+    padding: calc(11px * var(--k)) calc(var(--pi) * var(--k)) calc(7px * var(--k));
+  }
+  .ledger__row .ledger__stamp {
+    min-height: var(--lh);
+  }
+
+  /* corrections are written above the line, the way a bookkeeper would */
+  .ledger__sealed,
+  .ledger__was {
+    position: absolute;
+    bottom: calc(var(--base) + var(--lh) + 1px);
+    height: 15px;
+    margin: 0;
+    font-size: 0.82em;
+    line-height: 15px;
+    letter-spacing: 0.04em;
+  }
+  .ledger__sealed {
+    left: 0;
+  }
+  .ledger__was {
+    right: 2px;
+    padding: 0 4px;
+  }
+  .ledger__was:focus-visible {
+    outline-offset: 1px;
+  }
+  .ledger__was::before {
+    /* a little more to aim at, without covering the figure being typed */
+    content: '';
+    position: absolute;
+    inset: -3px -8px 0 -14px;
+  }
+
+  /* under a finger the correction moves left of the field, into the empty band above the
+     end of the description: a full-height target that never sits on the amount being typed */
+  .ledger.is-touch .ledger__was {
+    right: 100%;
+    bottom: auto;
+    top: -5px;
+    height: 34px;
+    align-items: flex-start;
+    padding: 0 6px 0 14px;
+  }
+  .ledger.is-touch .ledger__was::before {
+    content: none;
+  }
+
+  /* the chain, as a step: down from this hash, along the rule, into the next prev */
+  .ledger__link {
+    grid-column: 5 / 7;
+    top: 0;
+    left: 0;
+    right: 0;
+    width: auto;
+    height: 0;
+    --run: calc((var(--c-hex) + var(--g)) / 2);
+  }
+  .ledger__link-a {
+    left: calc(4px + var(--run) + var(--cut));
+    top: -10px;
+    width: calc(var(--run) - var(--cut));
+    height: 10px;
+    border-width: 0 1px 1px 0;
+  }
+  .ledger__link-b {
+    left: 4px;
+    top: -1px;
+    bottom: auto;
+    width: calc(var(--run) - var(--cut));
+    height: 15px;
+    border-width: 1px 0 0 1px;
+  }
+  .ledger__neq {
+    left: calc(4px + var(--run) - 4.5px);
+    top: -5.5px;
+  }
+  .ledger__row.is-first .ledger__link-b {
+    border-top-width: 0;
+  }
+  .ledger__row.is-head::after {
+    grid-column: 6 / 7;
+    left: 4px;
+    bottom: 0;
+    width: 0;
+    height: 9px;
+    border-width: 0 0 0 1px;
+  }
+
+  .ledger .fig__foot {
+    flex-wrap: nowrap;
+  }
+  .ledger__ctl {
+    flex: none;
+    flex-wrap: nowrap;
+  }
+  .ledger__hint {
+    flex: 1 1 0;
+    justify-content: flex-end;
+    min-height: 34px;
+    text-align: right;
+  }
+}

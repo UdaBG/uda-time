@@ -1,0 +1,809 @@
+/* Fig. 5 — One request, followed.
+   A trace waterfall drawn like a plate in a paper: hairline ruler, outlined bars,
+   and one brighter line that runs along the underside of whichever span is doing
+   the work. Geometry (left / width / top) is written by trace.js in whole pixels;
+   everything here is tone, type and a few container breakpoints. They are
+   measures of lettering, so they are written in rem; at a 16px root:
+     < 448   a phone: slim gutter, tall rows, the header on two lines, the detail stacked
+     448 +   short rows, the header on one line
+     504 +   the detail in three rows
+     576 +   compact: one-line bar, the detail in two rows, note beside the buttons
+     680 +   wide gutter shared by header, chart and detail */
+
+.trace {
+  container-type: inline-size;
+  container-name: trace;
+  overflow: clip;
+
+  /* resting tones, and the slightly warmer ones a span wears while it is open */
+  --tone-react: color-mix(in srgb, var(--bone) 12%, transparent);
+  --tone-go: color-mix(in srgb, var(--bone) 22%, transparent);
+  --tone-oracle: color-mix(in srgb, var(--blue) 8%, transparent);
+  --tone-hot: color-mix(in srgb, var(--red) 14%, transparent);
+  --work-react: color-mix(in srgb, var(--bone) 19%, transparent);
+  --work-go: color-mix(in srgb, var(--bone) 30%, transparent);
+  --work-oracle: color-mix(in srgb, var(--blue) 17%, transparent);
+  --work-hot: color-mix(in srgb, var(--red) 24%, transparent);
+  /* "now" takes the colour of the moment the page is showing; vermilion stays fixed for SLOW */
+  --live: var(--heat, var(--red));
+  --edge: color-mix(in srgb, var(--bone) 30%, transparent);
+  --edge-oracle: color-mix(in srgb, var(--blue) 50%, transparent);
+  --lit: color-mix(in srgb, var(--bone) 4%, transparent);
+}
+
+/* Where an element also wears a shared class (.t-label, .t-data, .fig__cap), its
+   rule here is written as `.trace .trace__x`, so it wins whatever order the
+   stylesheets arrive in. */
+
+/* narrow first: a slim gutter for lane names, taller rows */
+.trace .fig__body {
+  --gut: 4.625rem; /* 74px: in rem, so the gutter grows with the lettering it holds */
+  --row: 30px;
+  --bar: 18px;
+  --ruler: 24px;
+  --reach: 0px; /* how far a span's hit area reaches past its row, above and below */
+}
+.trace.is-touch .fig__body {
+  --row: 34px;
+  --bar: 20px;
+}
+
+.trace .fig__bar {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+/* narrow: the status always has a line to itself, so what it says can never
+   change how tall the bar is */
+.trace .fig__bar > :first-child {
+  flex-basis: 100%;
+}
+.trace .trace__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.8em;
+  min-width: 0;
+  white-space: nowrap;
+  color: var(--bone-2);
+}
+.trace__status .led {
+  flex: none;
+}
+/* never needed at the sizes this was drawn for; if the type is ever set much
+   larger than the column allows, the status shortens instead of sticking out */
+.trace__status > span + span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- the header that travels ---------- */
+
+.trace__ctx {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 2px;
+  margin-bottom: 14px;
+}
+.trace .trace__key {
+  color: var(--ash);
+}
+.trace .trace__tp {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 0;
+  min-width: 0;
+  font-size: min(0.78rem, 3.9cqw); /* 35 characters have to fit a 320px column */
+  color: var(--bone);
+  transition: color 0.3s var(--ease-out);
+}
+.trace[data-state='idle'] .trace__tp {
+  color: var(--ash-2);
+}
+.trace__grp {
+  display: inline-flex;
+  align-items: flex-start;
+  white-space: nowrap;
+}
+.trace__f {
+  display: inline-flex;
+  flex-direction: column;
+}
+.trace__slot {
+  display: block;
+  overflow: hidden; /* an id stretches in inside its own field, not over its neighbours */
+}
+.trace__v {
+  display: inline-block;
+  vertical-align: top;
+  transform-origin: 0 50%;
+}
+.trace .trace__note {
+  margin-top: 2px;
+  padding-top: 3px;
+  border-top: 1px solid var(--rule);
+  white-space: nowrap;
+}
+.trace__f--span .trace__note {
+  /* the note may run on under the flags, but it never widens the field */
+  width: 0;
+  min-width: 100%;
+}
+
+/* ---------- chart ---------- */
+
+.trace__chart {
+  position: relative;
+}
+.trace__ruler {
+  position: relative;
+  height: var(--ruler);
+  margin-left: var(--gut);
+  border-bottom: 1px solid var(--rule);
+}
+.trace__tick {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 1px;
+  height: 3px;
+  background: var(--ash-2);
+}
+.trace__tick[data-r='10'] {
+  height: 5px;
+}
+.trace__tick[data-r='50'] {
+  height: 9px;
+  background: var(--ash);
+}
+.trace .trace__num {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translateX(-50%);
+  line-height: 12px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.trace .trace__end {
+  position: absolute;
+  right: 0;
+  top: 0;
+  padding-right: 5px;
+  line-height: 12px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  color: var(--bone);
+}
+.trace__endtick {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 1px;
+  height: 100%;
+  background: var(--bone-2);
+}
+/* the selected span, projected onto the ruler */
+.trace__range {
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 0;
+  height: 3px;
+  background: var(--bone);
+  opacity: 0;
+  transition: opacity 0.2s var(--ease-out);
+}
+.trace__range.is-on {
+  opacity: 1;
+}
+
+.trace__lanes {
+  border-bottom: 1px solid var(--rule);
+}
+.trace__lane {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--gut) minmax(0, 1fr);
+  padding: 5px 0;
+  transition: background-color 0.3s var(--ease-out);
+}
+.trace__lane + .trace__lane {
+  border-top: 1px solid var(--rule-2);
+}
+.trace__lane.is-in {
+  background-color: var(--lit);
+}
+.trace__lane-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  /* the name sits level with the lane's first bar; line boxes are fixed, so the
+     shared label size can change without making a lane taller than its rows */
+  padding: calc((var(--row) - 16px) / 2) 4px 0 0;
+}
+.trace .trace__lane-head > * {
+  line-height: 15px;
+}
+.trace .trace__lane-head > .trace__lane-name {
+  line-height: 16px;
+}
+.trace .trace__lane-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--bone-2);
+  white-space: nowrap;
+  transition: color 0.25s var(--ease-out);
+}
+.trace__pip {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--ash-2);
+  transition:
+    background-color 0.2s var(--ease-out),
+    border-color 0.2s var(--ease-out);
+}
+.trace .trace__lane-kind,
+.trace .trace__spent {
+  padding-left: 12px;
+  white-space: nowrap;
+}
+.trace .trace__lane-kind {
+  letter-spacing: 0.02em;
+}
+.trace__lane.is-in .trace__lane-name {
+  color: var(--bone);
+}
+.trace__lane.is-in .trace__pip {
+  background-color: var(--bone);
+  border-color: var(--bone);
+}
+.trace .trace__spent {
+  letter-spacing: 0.04em;
+  color: var(--bone-2);
+  visibility: hidden;
+}
+.trace:not([data-state='idle']) .trace__spent {
+  visibility: visible;
+}
+.trace__rows {
+  min-width: 0;
+}
+.trace__row {
+  position: relative;
+  height: var(--row);
+}
+
+/* a span: the button is the hit area (the bar plus any label beside it) */
+.trace__span {
+  position: absolute;
+  left: 0;
+  top: calc(var(--reach) * -1);
+  width: 0;
+  height: calc(100% + var(--reach) * 2);
+  display: block;
+  text-align: left;
+  touch-action: manipulation;
+}
+/* the focus ring is a frame drawn 2px off the bar and its label, not around the
+   whole row: the hit area is taller than what it frames */
+.trace__span:focus-visible {
+  outline: none;
+}
+.trace__span::after {
+  content: '';
+  position: absolute;
+  left: -3px;
+  right: -3px;
+  top: calc((var(--row) - var(--bar)) / 2 + var(--reach) - 3px);
+  height: calc(var(--bar) + 6px);
+  border: 1px solid var(--live);
+  opacity: 0;
+  pointer-events: none;
+}
+.trace__span:focus-visible::after {
+  opacity: 1;
+}
+.trace__box {
+  position: absolute;
+  left: 0;
+  top: calc((var(--row) - var(--bar)) / 2 + var(--reach));
+  width: 0;
+  height: var(--bar);
+  overflow: hidden; /* the SLOW tag stretches in without leaving its bar */
+}
+.trace__ghost,
+.trace__ink {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--rule);
+}
+.trace__ghost {
+  transition:
+    border-color 0.25s var(--ease-out),
+    background-color 0.25s var(--ease-out);
+}
+.trace__ink {
+  opacity: 0;
+  border-color: var(--edge);
+  background-color: var(--tone-react);
+  transition:
+    background-color 0.45s var(--ease-out),
+    border-color 0.45s var(--ease-out);
+}
+.trace__span[data-svc='go'] .trace__ink {
+  background-color: var(--tone-go);
+}
+.trace__span[data-svc='oracle'] .trace__ink {
+  border-color: var(--edge-oracle);
+  background-color: var(--tone-oracle);
+}
+.trace__span.is-open .trace__ink,
+.trace__span.is-done .trace__ink {
+  opacity: 1;
+}
+/* open: still working. The tone eases back to rest when the span closes. */
+.trace__span.is-open .trace__ink {
+  background-color: var(--work-react);
+  transition-duration: 0s;
+}
+.trace__span[data-svc='go'].is-open .trace__ink {
+  background-color: var(--work-go);
+}
+.trace__span[data-svc='oracle'].is-open .trace__ink {
+  background-color: var(--work-oracle);
+}
+
+.trace__lab {
+  position: absolute;
+  left: 0;
+  top: calc((var(--row) - var(--bar)) / 2 + var(--reach));
+  height: var(--bar);
+  line-height: var(--bar);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--mono);
+  font-variation-settings: 'wdth' 87, 'wght' 400;
+  font-feature-settings: 'zero' 0, 'tnum';
+  font-size: 0.66rem;
+  letter-spacing: 0.02em;
+  color: var(--ash);
+  transition: color 0.25s var(--ease-out);
+}
+.trace__span.is-open .trace__lab,
+.trace__span.is-done .trace__lab {
+  color: var(--bone-2);
+}
+
+/* working right now */
+.trace__span.is-active .trace__ink {
+  border-color: var(--bone-2);
+}
+.trace__span[data-svc='oracle'].is-active .trace__ink {
+  border-color: var(--blue);
+}
+.trace__span.is-active .trace__lab {
+  color: var(--bone);
+}
+
+/* pointed at, focused or pinned */
+.trace__span.is-sel .trace__ghost {
+  border-color: var(--bone-2);
+  background-color: var(--lit);
+}
+.trace__span.is-sel .trace__ink {
+  border-color: var(--bone);
+}
+.trace__span[data-svc='oracle'].is-sel .trace__ink {
+  border-color: var(--blue);
+}
+.trace__span.is-sel .trace__lab {
+  color: var(--bone);
+}
+.trace__span.is-done .trace__ghost {
+  border-color: transparent;
+}
+
+/* the slow one. Vermilion, and it says so. */
+.trace__tag {
+  position: absolute;
+  right: 6px;
+  top: 0;
+  height: var(--bar);
+  line-height: var(--bar);
+  font-family: var(--mono);
+  font-variation-settings: 'wdth' 87, 'wght' 500;
+  font-size: 0.58rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--red);
+  opacity: 0;
+  transform-origin: 0 50%;
+}
+.trace__span.is-hot .trace__ghost {
+  border-color: var(--red-dim);
+}
+.trace__span.is-hot.is-done .trace__ghost {
+  border-color: transparent;
+}
+.trace__span.is-hot .trace__ink,
+.trace__span.is-hot.is-active .trace__ink,
+.trace__span.is-hot.is-sel .trace__ink {
+  border-color: var(--red);
+  background-color: var(--tone-hot);
+}
+.trace__span.is-hot.is-open .trace__ink {
+  background-color: var(--work-hot);
+}
+
+/* twins of the labels, laid out but never seen: their widths decide the fit */
+.trace__meas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.trace__meas > * {
+  position: static;
+  display: inline-block;
+  height: auto;
+  overflow: visible;
+}
+
+/* the line: where the request actually was, drawn over the bar edges */
+.trace__over {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: var(--gut);
+  pointer-events: none;
+}
+.trace__vp {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 0;
+  background: var(--rule);
+}
+.trace__vp[data-k='edge'] {
+  background: transparent;
+}
+.trace__vp.is-cut {
+  visibility: hidden; /* lines give way to lettering */
+}
+.trace__vert.is-lit .trace__vp {
+  background: var(--bone);
+}
+.trace__vert.is-lit .trace__vp[data-k='edge'][data-svc='oracle'] {
+  background: var(--blue);
+}
+.trace.is-slow .trace__vert.is-lit .trace__vp[data-k='edge'][data-key='select'] {
+  background: var(--red);
+}
+.trace__hz {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 1px;
+  background: var(--bone);
+}
+.trace__hz[data-svc='oracle'] {
+  background: var(--blue);
+}
+.trace.is-slow .trace__hz[data-key='select'] {
+  background: var(--red);
+}
+.trace__head {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--live);
+  opacity: 0;
+}
+.trace__head::before {
+  content: '';
+  position: absolute;
+  left: -2px;
+  top: calc(var(--ruler) - 3px);
+  width: 5px;
+  height: 5px;
+  background: var(--live);
+}
+.trace__dot {
+  position: absolute;
+  left: -2px;
+  top: -2px;
+  width: 5px;
+  height: 5px;
+  background: var(--live);
+  opacity: 0;
+}
+
+/* ---------- detail line ----------
+   Three rows (who / when / ids) that the breakpoints arrange, and a height that
+   is reserved up front so reading one span after another never moves the page. */
+
+.trace__detail {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 12px;
+  align-content: start;
+  margin-top: 12px;
+  min-height: 6.25rem;
+}
+.trace__dmain,
+.trace__dl {
+  display: contents; /* narrow: the rows join the grid, under the tag */
+}
+.trace .trace__dtag {
+  line-height: 1.25rem;
+  color: var(--ash);
+}
+.trace .trace__dtag.is-live {
+  color: var(--live);
+}
+/* SPAN and NOW take the same room, so the line beside them never steps sideways */
+.trace__dtag::after {
+  content: 'Span';
+  display: block;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+.trace .trace__hint {
+  grid-column: 2;
+  line-height: 1.25rem;
+  color: var(--ash);
+}
+.trace__hint .kbd {
+  margin: 0 0.2em;
+  line-height: 1.3;
+}
+.trace__dr {
+  display: flex;
+  flex-direction: column;
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.trace__dr--who {
+  grid-column: 2;
+}
+.trace .trace__dr > * {
+  flex: none;
+  height: 1.25rem; /* fixed, so mixed type sizes cannot nudge a row taller */
+  line-height: 1.25rem;
+  white-space: nowrap;
+}
+.trace__dr--when {
+  flex-direction: row;
+  column-gap: 16px;
+  height: 1.25rem;
+}
+.trace .trace__dr > .trace__dname {
+  flex: 0 1 auto; /* the one long string: if a row ever runs out, this is what gives */
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--bone);
+}
+.trace__kv {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+}
+.trace__kv .t-label,
+.trace__kv .t-data {
+  line-height: inherit;
+}
+.trace__kv .t-data {
+  color: var(--bone-2);
+}
+.trace__kv .trace__hot {
+  color: var(--red);
+}
+/* the same kind of valve for the times: if their row ever runs out of room, the
+   last word to arrive drops to a second line, and that line is not shown */
+.trace .trace__dr--when > .trace__kv:last-child {
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.trace .trace__cap {
+  min-height: 2.6em; /* narrow: both captions get two lines, so the swap moves nothing */
+  font-size: 1.06rem;
+  line-height: 1.3;
+  transform-origin: 0 50%;
+  text-wrap: balance;
+}
+
+/* ctx.reduced: end states only, including the small colour fades */
+.trace.is-still,
+.trace.is-still * {
+  transition: none !important;
+}
+
+/* ---------- foot ---------- */
+
+.trace__ctl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.trace .btn[aria-disabled='true'] {
+  opacity: 0.35;
+  pointer-events: none;
+}
+/* two marks, and a dot between them only while they share a line: each mark hangs
+   a dot in the gap beside it, and the note clips the one that lands outside */
+.trace .trace__mark {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 2em;
+  overflow-x: clip;
+}
+.trace__mark > span {
+  position: relative;
+  white-space: nowrap;
+}
+.trace__mark > span::before {
+  content: '\00b7';
+  position: absolute;
+  right: 100%;
+  width: 2em;
+  letter-spacing: 0;
+  text-align: center;
+}
+
+/* ---------- breakpoints ---------- */
+
+/* under 310px the longest span name and a slow span's times only just fit on
+   their lines: every gap in the detail gives a little */
+@container trace not (min-width: 19.375rem) {
+  .trace__detail {
+    column-gap: 8px;
+  }
+  .trace__dr--when {
+    column-gap: 8px;
+  }
+  .trace__kv {
+    gap: 5px;
+  }
+}
+
+@container trace (min-width: 25rem) {
+  .trace .trace__cap {
+    min-height: 0;
+  }
+}
+
+/* past phone width: short rows, and the header set just small enough to stay on
+   one line (55 characters, 36.2em of them, in whatever the body leaves) with its
+   second note inside the edge (the note is 9.7rem long and starts 23.7em in) */
+@container trace (min-width: 28rem) {
+  .trace .fig__body {
+    --row: 26px;
+    --bar: 16px;
+  }
+  /* touch keeps a 34px target: 28px rows, and each span reaches 3px into the
+     margins of its neighbours */
+  .trace.is-touch .fig__body {
+    --row: 28px;
+    --bar: 18px;
+    --reach: 3px;
+  }
+  .trace .trace__tp {
+    font-size: min(0.78rem, (100cqw - 28px) / 36.3, (100cqw - 28px - 9.72rem) / 23.75);
+  }
+}
+
+/* the detail in three rows, beside its tag */
+@container trace (min-width: 31.5rem) {
+  .trace__detail {
+    min-height: 3.75rem;
+  }
+  .trace__dmain,
+  .trace__dl {
+    display: block;
+  }
+  .trace__dr {
+    flex-direction: row;
+    column-gap: 16px;
+    height: 1.25rem;
+  }
+}
+
+/* room to be compact: title and status on one line, the detail in two rows, the
+   foot note beside the buttons */
+@container trace (min-width: 36rem) {
+  .trace .fig__bar > :first-child {
+    flex-basis: auto;
+  }
+
+  /* who and when share a line; the ids take the second */
+  .trace__detail {
+    min-height: 2.5rem;
+  }
+  .trace__dl {
+    display: grid;
+    /* who gives way (its name can shorten), when never does. The third track is
+       only there so the ids can span the row without widening the first two. */
+    grid-template-columns: minmax(0, auto) max-content minmax(0, 1fr);
+  }
+  .trace__dr {
+    column-gap: 14px;
+  }
+  .trace__dr--who {
+    grid-column: 1;
+  }
+  .trace__dr--when {
+    grid-column: 2;
+    padding-left: 14px;
+  }
+  .trace__dr--ids {
+    grid-column: 1 / -1;
+  }
+  .trace__kv {
+    gap: 6px;
+  }
+  .trace__dkind {
+    display: none; /* the lane already says what kind of thing it is */
+  }
+
+  /* the note sits beside the buttons, set right: on two lines until there is
+     room for one, and never closer to the buttons than the gap, which opens as
+     the figure widens. The dots now hang on the other side. */
+  .trace .fig__foot {
+    display: grid;
+    grid-template-columns: auto minmax(min-content, 1fr);
+    column-gap: clamp(16px, (100cqw - 36rem) * 0.2 + 16px, 32px);
+  }
+  .trace .trace__mark {
+    justify-content: flex-end;
+  }
+  .trace__mark > span::before {
+    right: auto;
+    left: 100%;
+  }
+}
+
+/* below the wide tier every measure is cut to its lettering (the one-line bar, the
+   slim gutter, the two-row detail, the note beside the buttons), so the labels
+   keep one size here even where the page sets its labels larger on a big screen */
+@container trace not (min-width: 42.5rem) {
+  .trace .t-label {
+    font-size: 0.7rem;
+  }
+}
+
+/* wide: one gutter column shared by header, chart and detail */
+@container trace (min-width: 42.5rem) {
+  .trace .fig__body {
+    --gut: 7.25rem; /* 116px */
+  }
+  .trace__ctx,
+  .trace__detail {
+    grid-template-columns: var(--gut) minmax(0, 1fr);
+    column-gap: 0;
+  }
+  .trace__lane-head {
+    padding-right: 10px;
+  }
+  .trace .trace__lane-kind {
+    letter-spacing: 0.1em;
+  }
+}

@@ -1,0 +1,519 @@
+/* Fig. 4 — Same table, separate universes.
+   One table, set the way a table is set in a book: hairlines between rows,
+   nothing between columns. The session decides which rows exist.
+
+   Widths are container widths, not viewport widths:
+     >= 720   compact, and the toggle fits on one line
+     >= 584   compact: query and toggle side by side, session control on one line
+     <  584   stacked
+     <  450   phone metrics; on a ghost row the tag stands where the id stood
+     <  340   the smallest phones
+
+   The figure keeps one height per width, whatever the state: the plate holds
+   room for every row, and the answer sits at its foot. */
+
+.tenants {
+  container: tenants / inline-size;
+}
+
+/* ---------- bar ---------- */
+
+.tenants > .fig__bar {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+/* the status and a silent twin as wide as the longest status share one cell,
+   so the bar keeps its shape whoever is connected */
+.tenants__status {
+  display: inline-grid;
+  justify-items: end;
+  margin-left: auto;
+  white-space: nowrap;
+  color: var(--bone-2);
+}
+.tenants__status > * {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.tenants__widest {
+  visibility: hidden;
+}
+
+/* ---------- body ---------- */
+
+.tenants > .fig__body {
+  --tn-row: 28px;
+  --tn-head: 26px;
+  --tn-gap: 20px;
+  /* the first column is never narrower than a ghost row's mark, id and tag */
+  --tn-cols: minmax(152px, 1.4fr) minmax(48px, 0.7fr) minmax(0, 2.4fr) minmax(84px, 1fr);
+  --tn-res: 39px; /* 10px + one line of the answer */
+  /* rows stretch to 1.5x on their way out; nothing may leave the figure */
+  overflow: hidden;
+  overflow: clip;
+}
+
+/* the marks: one geometry per tenant, one colour for all */
+.tenants__mark {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  overflow: visible;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 1;
+  stroke-linejoin: miter;
+}
+.tenants__mark--none {
+  fill: none;
+}
+
+/* the query, and the line the rule adds on its own */
+.tenants__top {
+  display: flex;
+  flex-wrap: wrap; /* a safety net: if the two ever fail to fit, the toggle drops below */
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+.tenants__query {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: baseline;
+  min-width: 0;
+}
+.tenants__who {
+  color: var(--ash);
+}
+.tenants__sql,
+.tenants__rule {
+  display: block;
+  min-width: 0;
+  white-space: nowrap;
+}
+.tenants__sql {
+  color: var(--bone);
+}
+.tenants__rule {
+  color: var(--ash);
+}
+.tenants__cond {
+  white-space: nowrap;
+}
+/* a blank of fixed width, so the line breaks in the same place whoever is connected */
+.tenants__slot {
+  position: relative;
+  display: inline-block;
+  min-width: 9.6ch;
+  white-space: nowrap;
+  color: var(--bone);
+  border-bottom: 1px solid var(--rule);
+}
+.tenants__val {
+  display: inline-block;
+  padding: 0 1px;
+  transform-origin: 0 50%;
+}
+.tenants__val .tenants__mark {
+  margin-right: 0.6em;
+  vertical-align: 0.02em;
+}
+.tenants__val.is-empty {
+  color: var(--ash);
+}
+.tenants__val.is-leaving {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.tenants.is-void .tenants__slot {
+  border-bottom-style: dashed;
+}
+
+.tenants .tenants__holds {
+  flex: none;
+}
+.tenants__holds-t {
+  display: block;
+}
+.tenants__box {
+  display: block;
+  flex: none;
+  width: 9px;
+  height: 9px;
+}
+.tenants__box-on {
+  opacity: 0;
+}
+.tenants__holds[aria-pressed='true'] .tenants__box-on {
+  opacity: 1;
+}
+
+/* the table */
+.tenants__plate {
+  display: flex;
+  flex-direction: column;
+  margin-top: 14px;
+  /* room for every row the database holds, so nothing below moves when rows leave */
+  min-height: calc(var(--tn-head) + var(--tn-n, 10) * var(--tn-row) + var(--tn-res));
+}
+.tenants__head,
+.tenants__row-in {
+  display: grid;
+  grid-template-columns: var(--tn-cols);
+  column-gap: var(--tn-gap);
+}
+.tenants__head {
+  align-items: end;
+  height: var(--tn-head);
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--rule);
+  white-space: nowrap;
+}
+.tenants__h {
+  min-width: 0;
+}
+/* longer than its column on a phone: let it run left, over nothing, instead of off the edge */
+.tenants__h--total {
+  display: flex;
+  justify-content: flex-end;
+  white-space: pre;
+}
+.tenants__c--total {
+  text-align: right;
+}
+
+.tenants__row {
+  position: relative;
+  height: var(--tn-row);
+  overflow: hidden;
+}
+.tenants__row::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0 0;
+  border-bottom: 1px solid var(--rule-2);
+}
+.tenants__row-in {
+  align-items: baseline;
+  align-content: center;
+  height: 100%;
+  transform-origin: 0 50%;
+}
+.tenants__c {
+  min-width: 0;
+  white-space: nowrap;
+  color: var(--bone);
+}
+.tenants__c--tid .tenants__mark {
+  margin-right: 0.6em;
+  vertical-align: 0.02em;
+}
+.tenants__c--id {
+  color: var(--bone-2);
+}
+.tenants__c--item {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--serif);
+  font-size: 0.95rem;
+  line-height: 1.25;
+}
+.tenants__tag {
+  display: none;
+  margin-left: 0.9em;
+  padding: 2px 4px 1px;
+  border: 1px solid var(--rule);
+  font-size: 0.625rem; /* 10px, the floor for anything in the figure that is there to be read */
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  vertical-align: 0.03em; /* its capitals centred on the id's, and its box inside the id's line */
+  color: var(--ash);
+  transform-origin: 0 50%;
+}
+
+/* held by the database, not by you */
+.tenants__row.is-ghost {
+  cursor: not-allowed;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.tenants__row.is-ghost::after {
+  border-bottom: 1px dashed var(--rule);
+}
+.tenants__row.is-ghost .tenants__c {
+  color: var(--ash);
+}
+.tenants__row.is-ghost .tenants__mark {
+  fill: none;
+}
+.tenants__row.is-ghost .tenants__tag {
+  display: inline-block;
+}
+.tenants__tag.is-hot {
+  color: var(--red);
+  border-color: var(--red);
+}
+
+/* the answer stays put at the foot of the plate; only the rows move */
+.tenants__answer {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  min-height: var(--tn-res);
+  margin-top: auto;
+  padding-top: 10px;
+}
+/* the answer stretches on its way in and out; it does so inside its own column */
+.tenants__said {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: clip;
+}
+.tenants__result {
+  font-size: 1rem;
+  line-height: 1.8rem;
+  color: var(--bone-2);
+  text-wrap: pretty;
+  transform-origin: 0 50%;
+}
+.tenants__count {
+  font-size: 1.45rem;
+  line-height: 0; /* the larger figure must not make its line taller than the others */
+  font-weight: 300;
+  letter-spacing: -0.012em;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--bone);
+}
+.tenants__more {
+  color: var(--ash);
+}
+.tenants__sample {
+  flex: none;
+  white-space: nowrap;
+}
+.tenants__sample--foot {
+  display: none;
+}
+
+/* ---------- foot ---------- */
+
+.tenants__foot {
+  position: relative;
+}
+.tenants__session {
+  display: flex;
+  flex-wrap: wrap; /* a safety net, as above */
+  align-items: center;
+  gap: 7px 10px;
+  min-width: 0;
+}
+.tenants__as {
+  white-space: nowrap;
+}
+.tenants__segs {
+  display: flex;
+}
+.tenants .tenants__seg {
+  position: relative;
+  margin-left: -1px;
+  padding: 0 13px;
+  cursor: pointer;
+}
+.tenants .tenants__seg:first-child {
+  margin-left: 0;
+}
+.tenants .tenants__seg:hover {
+  z-index: 1;
+}
+.tenants .tenants__seg.is-on {
+  z-index: 2;
+}
+.tenants .tenants__seg:focus-within {
+  z-index: 3;
+  outline: 1px solid var(--heat, var(--red)); /* the shared focus ring */
+  outline-offset: 3px;
+}
+@supports selector(:has(*)) {
+  .tenants .tenants__seg:focus-within {
+    outline: none;
+  }
+  .tenants .tenants__seg:has(input:focus-visible) {
+    outline: 1px solid var(--heat, var(--red)); /* the shared focus ring */
+    outline-offset: 3px;
+  }
+}
+.tenants__keys {
+  display: none;
+}
+
+/* ---------- widths ---------- */
+
+/* the arrow keys work once the control has focus; say so only then, and only where the hint
+   fits on the control's own line */
+@container tenants (min-width: 640px) {
+  .tenants:not(.is-touch) .tenants__keys {
+    display: inline-flex;
+    gap: 4px;
+    opacity: 0;
+    transition: opacity 0.25s var(--ease-out);
+  }
+  .tenants__session:has(input:focus-visible) .tenants__keys {
+    opacity: 1;
+  }
+  .tenants.is-reduced .tenants__keys {
+    transition: none;
+  }
+}
+
+/* not enough room beside the query for one line. Two, then, as tall as the query, and drawn in
+   at the sides so the pair still fits at the narrow end of this range. */
+@container tenants (min-width: 584px) and (max-width: 719.98px) {
+  .tenants .tenants__holds {
+    align-self: stretch;
+    padding: 3px 10px;
+    line-height: 1.4;
+    text-align: left;
+  }
+  .tenants__holds-b {
+    display: block;
+  }
+}
+
+@container tenants (max-width: 583.98px) {
+  /* always its own line, so the bar keeps one height whoever is connected */
+  .tenants__status {
+    flex-basis: 100%;
+    justify-items: start;
+    margin-left: 0;
+  }
+  .tenants > .fig__body {
+    --tn-gap: 14px;
+    --tn-cols: 152px 44px minmax(0, 1fr) 80px;
+  }
+  .tenants__top {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+  }
+  .tenants__session {
+    flex: 1 1 100%;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    gap: 7px;
+  }
+  /* the label moves from under the table to the corner of the foot */
+  .tenants__sample--plate {
+    display: none;
+  }
+  .tenants__sample--foot {
+    display: block;
+    position: absolute;
+    top: 10px;
+    right: 14px;
+  }
+}
+
+@container tenants (max-width: 449.98px) {
+  .tenants > .fig__body {
+    --tn-gap: 9px;
+    --tn-cols: 72px 29px minmax(0, 1fr) 63px;
+    --tn-res: 68px; /* the answer may take two lines here */
+  }
+  .tenants__query {
+    column-gap: 10px;
+  }
+  /* these columns are measured in px: the header keeps its size on any viewport */
+  .tenants .tenants__head {
+    font-size: 0.625rem;
+  }
+  .tenants__sql,
+  .tenants__rule,
+  .tenants__c.t-data {
+    font-size: 0.656rem;
+  }
+  /* if the comment has to break, it breaks before the condition and hangs */
+  .tenants__rule {
+    padding-left: 3ch;
+    text-indent: -3ch;
+    white-space: normal;
+  }
+  .tenants__cond,
+  .tenants__slot {
+    text-indent: 0;
+  }
+  .tenants__mark {
+    width: 7px;
+    height: 7px;
+  }
+  .tenants__c--tid .tenants__mark {
+    margin-right: 0.5em;
+  }
+  .tenants__c--item {
+    font-size: 0.9rem;
+  }
+  /* no room for both: on a ghost the tag stands where the id stood */
+  .tenants__row.is-ghost .tenants__tid {
+    display: none;
+  }
+  /* nor for the tag on one line at a size that can be read: it stands on two. The margins take
+     back what the second line adds, so the row's baseline stays where the other rows have theirs. */
+  .tenants__tag {
+    width: min-content;
+    margin: -7px 0;
+    padding: 1px 3px;
+    line-height: 1;
+    letter-spacing: 0.06em;
+    white-space: normal;
+    vertical-align: middle;
+  }
+  .tenants__result {
+    font-size: 0.95rem;
+  }
+  .tenants .tenants__holds {
+    align-self: stretch;
+    justify-content: center;
+  }
+  .tenants__session {
+    align-items: stretch;
+  }
+  .tenants__segs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 0 0 1px 1px;
+  }
+  .tenants .tenants__seg,
+  .tenants .tenants__seg:first-child {
+    justify-content: center;
+    margin: 0 0 -1px -1px;
+    padding: 0 8px;
+  }
+}
+
+@container tenants (max-width: 339.98px) {
+  .tenants > .fig__body {
+    --tn-gap: 6px;
+    --tn-cols: 62px 27px minmax(0, 1fr) 59px;
+  }
+  /* the size stays; the tracking gives way, so tenant_id still ends short of its column */
+  .tenants .tenants__head {
+    letter-spacing: 0.02em;
+  }
+  .tenants__sql,
+  .tenants__rule,
+  .tenants__c.t-data {
+    font-size: 0.625rem;
+  }
+  .tenants__c--tid .tenants__mark {
+    margin-right: 0.4em;
+  }
+  .tenants__c--item {
+    font-size: 0.82rem;
+  }
+}

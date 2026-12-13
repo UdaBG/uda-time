@@ -1,0 +1,660 @@
+/* Fig. 1 — A cut.
+   A non-linear editing timeline distilled to a drawing: bone hairlines on void.
+   The only colour is vermilion, and only for the playhead and the cut. */
+
+.blade {
+  container: blade / inline-size;
+  overflow-x: clip;
+}
+
+/* ---------- bar ---------- */
+
+.blade .fig__bar {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+.blade__stats {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75em;
+  white-space: nowrap;
+}
+.blade__stats b {
+  font-weight: inherit;
+  color: var(--bone);
+}
+
+/* ---------- transport ---------- */
+
+.blade .blade__body {
+  padding: 0;
+}
+.blade__deck {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 14px;
+}
+.blade__tc {
+  font-family: var(--mono);
+  font-variation-settings: 'wdth' 87, 'wght' 350;
+  font-feature-settings: 'zero' 0, 'tnum';
+  font-size: clamp(1.3rem, 1.02rem + 1.3cqi, 1.7rem);
+  line-height: 34px;
+  letter-spacing: 0.005em;
+  white-space: nowrap;
+  color: var(--bone);
+}
+.blade__tc-dim {
+  color: var(--ash-2);
+}
+.blade__fps {
+  align-self: flex-start;
+  margin: 3px 4px 0 -6px;
+  white-space: nowrap;
+}
+.blade__ico {
+  flex: none;
+  overflow: visible;
+}
+.blade__playlbl {
+  min-width: 5ch;
+  text-align: left;
+}
+.blade__tools {
+  display: inline-flex;
+  margin-left: auto;
+}
+.blade__tools .btn + .btn {
+  margin-left: -1px;
+}
+/* a mode, not an alarm: the chosen tool is inked in bone, never vermilion */
+.blade .blade__tool[aria-pressed='true'] {
+  position: relative;
+  background: var(--bone);
+  border-color: var(--bone);
+  color: var(--void);
+}
+/* which leaves the other tool no ink to hover with: it takes the outline only, or the two would read alike */
+.blade .blade__tool[aria-pressed='false']:hover,
+.blade .blade__tool[aria-pressed='false']:focus-visible {
+  position: relative;
+  background: transparent;
+  border-color: var(--bone);
+  color: var(--bone);
+}
+.blade .btn .kbd {
+  margin-right: -6px;
+  color: inherit;
+  border-color: color-mix(in srgb, currentColor 34%, transparent);
+  font-variation-settings: 'wdth' 87, 'wght' 400;
+  letter-spacing: 0.06em;
+}
+.blade .btn[aria-disabled='true'] {
+  opacity: 0.35;
+  cursor: default;
+}
+.blade .btn[aria-disabled='true']:hover,
+.blade .btn[aria-disabled='true']:focus-visible {
+  background: transparent;
+  color: var(--bone);
+  border-color: var(--rule);
+}
+
+/* ---------- timeline ---------- */
+
+.blade__tl {
+  --hw: 46px; /* track header column */
+  --rh: 30px; /* ruler */
+  --th: 64px; /* one track */
+  --row: calc(var(--th) + 1px);
+  --pad: 8px; /* lead-in and tail, so frame 0 is not glued to the header rule */
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--hw) minmax(0, 1fr);
+  border-block: 1px solid var(--rule);
+  -webkit-user-select: none;
+  user-select: none;
+}
+.blade__tl.is-kbd {
+  outline: 1px solid var(--red);
+  outline-offset: -1px;
+}
+
+.blade__heads {
+  display: grid;
+  grid-template-rows: calc(var(--rh) + 1px) repeat(3, var(--row));
+  border-right: 1px solid var(--rule);
+}
+.blade__corner {
+  border-bottom: 1px solid var(--rule);
+}
+.blade__head {
+  display: flex;
+  align-items: center;
+  padding-left: 14px;
+  border-bottom: 1px solid var(--rule-2);
+  color: var(--bone-2);
+}
+.blade__head:last-child {
+  border-bottom-color: transparent;
+}
+/* a level meter for the audio track: it only moves while the sequence plays */
+.blade__vu {
+  position: relative;
+  width: 2px;
+  height: 28px;
+  margin: 0 7px 0 auto;
+  background: var(--rule);
+  overflow: clip;
+}
+.blade__vu i {
+  position: absolute;
+  inset: 0;
+  background: var(--bone-2);
+  transform: scaleY(var(--vu, 0));
+  transform-origin: 50% 100%;
+}
+
+/* the real control behind the playhead: a native range, kept for keyboards and screen readers */
+.blade__scrub {
+  position: absolute;
+  top: 0;
+  left: var(--hw);
+  width: calc(100% - var(--hw));
+  height: var(--rh);
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.blade__view {
+  position: relative;
+  min-width: 0;
+  overflow: clip;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ash-2) transparent;
+}
+.blade[data-tool='blade'] .blade__view {
+  cursor: crosshair;
+}
+.blade__content {
+  position: relative;
+  width: 100%;
+}
+.blade__time {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--pad);
+  right: var(--pad);
+}
+
+/* ruler */
+.blade__ruler {
+  position: relative;
+  box-sizing: content-box;
+  height: var(--rh);
+  border-bottom: 1px solid var(--rule);
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+.blade__tick {
+  position: absolute;
+  bottom: 0;
+  left: calc(var(--f) / 288 * 100%);
+  width: 1px;
+  height: 4px;
+  background: var(--ash-2);
+}
+.blade__tick[data-k='s'] {
+  height: 9px;
+  background: var(--ash);
+}
+.blade__tick[data-k='l'],
+.blade__tl.is-dense .blade__tick[data-k='s'] {
+  height: 100%;
+  background: var(--ash);
+}
+.blade__rl {
+  position: absolute;
+  top: 4px;
+  left: calc(var(--f) / 288 * 100% + 5px);
+  font-family: var(--mono);
+  font-variation-settings: 'wdth' 87, 'wght' 400;
+  font-feature-settings: 'zero' 0, 'tnum';
+  font-size: 0.625rem;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  color: var(--ash);
+  pointer-events: none;
+}
+.blade__rl.is-odd {
+  display: none;
+}
+.blade__tl.is-dense .blade__rl.is-odd {
+  display: block;
+}
+
+/* tracks and clips */
+.blade__track {
+  position: relative;
+  box-sizing: content-box;
+  height: var(--th);
+  border-bottom: 1px solid var(--rule-2);
+}
+.blade__track:last-of-type {
+  border-bottom-color: transparent;
+}
+.blade__clip {
+  container: clip / inline-size;
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: calc(var(--s) / 288 * 100% + 1px);
+  width: calc(var(--l) / 288 * 100% - 2px);
+  min-width: 1px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 6px 0;
+  border: 1px solid var(--ash);
+  background: var(--void-2);
+  color: var(--bone-2);
+  text-align: left;
+  overflow: clip;
+  cursor: inherit;
+}
+.blade__clip:focus-visible {
+  outline: 1px solid var(--red);
+  outline-offset: 1px;
+}
+.blade.is-pre .blade__clip {
+  opacity: 0;
+}
+.blade__clip.is-ghost {
+  pointer-events: none;
+}
+.blade__tex {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  pointer-events: none;
+}
+.blade__name,
+.blade__len {
+  position: relative;
+  font-family: var(--mono);
+  font-variation-settings: 'wdth' 87, 'wght' 400;
+  font-feature-settings: 'zero' 0, 'tnum';
+  font-size: 0.625rem;
+  line-height: 1.2; /* 12px: the name's box ends where the waveform under it begins */
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+/* the name rides the left edge of the view while its clip is scrolled half out, as in any editor */
+.blade__name {
+  position: sticky;
+  left: 6px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transform-origin: 0 50%;
+  /* same ink as the clip, so a name that has slid over the duration covers it cleanly */
+  z-index: 1;
+  margin: -1px -8px -1px -2px;
+  padding: 1px 8px 1px 2px;
+  background: var(--void-2);
+}
+.blade__len {
+  flex: none;
+  color: var(--ash);
+}
+/* the duration gives way before it would cut into the longest name in the sample */
+@container clip (max-width: 157px) {
+  .blade__len {
+    display: none;
+  }
+}
+@container clip (max-width: 22px) {
+  .blade__name {
+    display: none;
+  }
+}
+
+/* select: the clip under the pointer is crossed out, the way a frame is marked for the bin */
+.blade__x {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  fill: none;
+  stroke: var(--bone);
+  stroke-width: 1px;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+.blade[data-tool='select'] .blade__clip {
+  cursor: pointer;
+}
+.blade[data-tool='select'] .blade__clip:focus-visible {
+  border-color: var(--bone);
+  color: var(--bone);
+}
+.blade[data-tool='select'] .blade__clip:focus-visible .blade__x {
+  opacity: 0.5;
+}
+@media (hover: hover) {
+  .blade[data-tool='blade'] .blade__clip:hover {
+    border-color: var(--bone-2);
+  }
+  .blade[data-tool='select'] .blade__clip:hover {
+    border-color: var(--bone);
+    color: var(--bone);
+  }
+  .blade[data-tool='select'] .blade__clip:hover .blade__x {
+    opacity: 0.5;
+  }
+}
+
+/* what a cut leaves behind for a moment: the stroke itself, and (on undo) the seam closing */
+.blade__spark,
+.blade__seam {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--f) / 288 * 100%);
+  opacity: 0;
+  pointer-events: none;
+}
+.blade__spark {
+  width: 1px;
+  background: var(--red);
+}
+.blade__seam {
+  top: 5px;
+  bottom: 5px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--void);
+}
+
+/* overlay: the cut line and the playhead */
+.blade__over {
+  z-index: 2;
+  pointer-events: none;
+}
+.blade__cut,
+.blade__ph {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--f) / 288 * 100%);
+  width: 0;
+}
+.blade__cut {
+  visibility: hidden;
+}
+.blade__cut.is-on {
+  visibility: visible;
+}
+.blade__cut-stem,
+.blade__cut-lead,
+.blade__cut-bar {
+  position: absolute;
+  left: 0;
+  width: 1px;
+}
+.blade__cut-stem {
+  top: 0;
+  height: var(--rh);
+  background: var(--red);
+}
+.blade__cut-lead {
+  top: calc(var(--rh) + 1px);
+  height: calc(var(--r) * var(--row));
+  border-left: 1px dotted var(--red-dim);
+}
+.blade__cut-bar {
+  top: calc(var(--rh) + 1px + var(--r) * var(--row));
+  height: var(--th);
+  background: var(--red);
+}
+/* lined up with the playhead or with an edit on another track: the guide runs the full height */
+.blade__cut.is-snap .blade__cut-lead {
+  height: auto;
+  bottom: 0;
+}
+.blade__cut-flag {
+  position: absolute;
+  top: 2px;
+  left: 1px;
+  padding: 2px 5px 2px 5px;
+  font-family: var(--mono);
+  font-variation-settings: 'wdth' 87, 'wght' 450;
+  font-feature-settings: 'zero' 0, 'tnum';
+  font-size: 0.625rem;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  color: var(--red);
+  background: var(--void);
+}
+.blade__cut.is-flip .blade__cut-flag {
+  left: auto;
+  right: 0;
+}
+/* too close to an edge: the line breaks up and the blade will refuse */
+.blade__cut.is-dead .blade__cut-bar {
+  background: none;
+  border-left: 1px dashed var(--red-dim);
+}
+.blade__cut.is-dead .blade__cut-flag {
+  color: var(--red-dim);
+}
+.blade__cut.is-dead .blade__cut-stem {
+  background: none;
+  border-left: 1px dashed var(--red-dim);
+}
+.blade__rl.is-under {
+  visibility: hidden;
+}
+
+.blade__ph i {
+  position: absolute;
+  top: calc(var(--rh) - 3px);
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  background: var(--red);
+}
+.blade__ph svg {
+  position: absolute;
+  top: calc(var(--rh) - 10px);
+  left: -4px;
+  width: 9px;
+  height: 10px;
+  max-width: none;
+  fill: var(--red);
+}
+
+/* ---------- under the timeline ---------- */
+
+.blade__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 18px;
+  padding: 9px 14px 0;
+}
+.blade__msg {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 1.5em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--bone-2);
+  transform-origin: 0 50%;
+}
+.blade__seq {
+  white-space: nowrap;
+}
+.blade__line {
+  display: grid;
+  padding: 12px 14px 15px;
+  font-family: var(--serif);
+  font-weight: 350;
+  font-size: clamp(1.02rem, 0.84rem + 1cqi, 1.25rem);
+  line-height: 1.26;
+  letter-spacing: -0.008em;
+  color: var(--bone);
+  text-wrap: balance;
+}
+.blade__line > span {
+  grid-area: 1 / 1;
+  transform-origin: 0 50%;
+}
+
+/* ---------- foot ---------- */
+
+.blade__hist {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.blade__steps {
+  display: inline-flex;
+}
+.blade__steps .btn + .btn {
+  margin-left: -1px;
+}
+.blade__hn {
+  white-space: nowrap;
+}
+.blade__hn b {
+  font-weight: inherit;
+  color: var(--bone);
+}
+/* the history is a timeline too: its marks hang from the rule above the controls */
+.blade .fig__foot {
+  position: relative;
+}
+.blade__tape {
+  position: absolute;
+  top: 0;
+  left: 14px;
+  display: flex;
+  align-items: flex-start;
+  gap: 3px;
+  pointer-events: none;
+}
+.blade__tape i {
+  flex: none;
+  width: 1px;
+  height: 4px;
+  background: var(--ash);
+}
+.blade__tape i.is-now {
+  height: 8px;
+  background: var(--bone);
+}
+.blade__tape i.is-next {
+  height: 2px;
+  background: var(--ash-2);
+}
+.blade__hints {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+.blade__hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.blade__hint .kbd + .kbd {
+  margin-left: -2px;
+}
+.blade .kbd svg {
+  display: inline-block;
+  vertical-align: -0.05em;
+}
+.blade.is-touch .kbd,
+.blade.is-touch .blade__hints {
+  display: none;
+}
+/* fingers: a taller ruler to drag, and no double-tap zoom while cutting quickly */
+.blade.is-touch .blade__tl {
+  --rh: 34px;
+}
+.blade .btn,
+.blade__view {
+  touch-action: manipulation;
+}
+
+/* ---------- narrow columns: six seconds on screen, the rest scrolls ---------- */
+
+@container blade (max-width: 559.98px) {
+  .blade__tl {
+    --hw: 40px;
+  }
+  .blade__vu {
+    margin-right: 5px;
+  }
+  .blade__view {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+  .blade__content {
+    width: 200%;
+  }
+  .blade__tools {
+    flex: 1 0 100%;
+    margin-left: 0;
+  }
+  .blade__tool {
+    flex: 1 1 0;
+    justify-content: center;
+  }
+}
+/* below 700 the status line cannot share a row with the caption without losing its last words */
+@container blade (max-width: 699.98px) {
+  .blade__meta {
+    flex-direction: column;
+    gap: 2px;
+  }
+  .blade__msg {
+    flex: none;
+    white-space: normal;
+    text-wrap: balance;
+  }
+  /* the caption stays with the timeline it describes; the status line gets the room below it */
+  .blade__seq {
+    order: -1;
+  }
+}
+@container blade (max-width: 619.98px) {
+  .blade__fps {
+    display: none;
+  }
+}
+/* the status line may need two lines here: keep both, so the figure never changes height mid-edit */
+@container blade (max-width: 439.98px) {
+  .blade__msg {
+    min-height: 3em;
+  }
+}

@@ -1,0 +1,45 @@
+/* Tokens. Two typefaces, and no accent colour of their own: --heat is written by JS and
+   is the colour of light from whatever moment the page is showing (see core/heat.js).
+   --red and --blue are kept for things that mean something fixed: a broken hash, a grease
+   pencil, the future on the timeline. */
+
+:root {
+  --void: #0b0b0c;
+  --void-2: #121213;
+  --void-3: #1a1a1b;
+  --bone: #e8e2d4;
+  --bone-2: #c9c3b6;
+  --ash: #8d897f;
+  --ash-2: #5d5a54;
+  --rule: rgba(232, 226, 212, 0.16);
+  --rule-2: rgba(232, 226, 212, 0.08);
+  --red: #ff4a1f;
+  --red-dim: #b3371a;
+  --blue: #a9c4ff;
+  --heat: #fff6ea;
+  --paper: #e9e3d6;
+  --paper-2: #ded7c8;
+  --ink: #141413;
+  --ink-2: #4a4741;
+
+  --serif: 'Newsreader Variable', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --mono: 'Martian Mono Variable', ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
+
+  --gutter: clamp(18px, 3.4vw, 60px);
+  --dock: 76px;
+  --top: 58px;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-io: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-snap: cubic-bezier(0.2, 0.9, 0.1, 1);
+
+
+  color-scheme: dark;
+}
+
+@media (max-width: 760px) {
+  :root {
+    --dock: 54px;
+    --top: 50px;
+  }
+}

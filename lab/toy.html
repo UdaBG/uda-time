@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>lab / figure</title>
+    <style>
+      .lab { padding: 7vh var(--gutter) 30vh; }
+      .lab__in { max-width: 1120px; margin: 0 auto; }
+      .lab__head { display: flex; justify-content: space-between; gap: 20px; margin-bottom: 26px; }
+      .lab__log { position: fixed; right: 12px; bottom: 12px; max-width: 46ch; max-height: 30vh; overflow: auto; padding: 8px 10px; border: 1px solid var(--rule); background: rgba(11,11,12,.9); white-space: pre-wrap; z-index: 50 }
+    </style>
+  </head>
+  <body>
+    <main class="lab">
+      <div class="lab__in">
+        <div class="lab__head t-label"><span id="lab-name">figure</span><span>lab harness · not part of the site</span></div>
+        <div data-toy></div>
+      </div>
+    </main>
+    <pre class="lab__log t-label" id="lab-log" aria-hidden="true">bus events appear here</pre>
+    <script type="module">
+      import '/src/styles/main.css'
+      import { state, bus } from '/src/core/state.js'
+      import { gsap } from 'gsap'
+
+      const q = new URLSearchParams(location.search)
+      const name = q.get('name') || 'ledger'
+      document.getElementById('lab-name').textContent = `src/toys/${name}.js`
+      const log = document.getElementById('lab-log')
+      const lines = []
+      const say = (s) => { lines.push(s); if (lines.length > 14) lines.shift(); log.textContent = lines.join('\n') }
+
+      // the same context object the real site passes to every figure
+      const ctx = {
+        reduced: q.get('reduced') === '1' || state.reduced,
+        touch: state.touch,
+        gsap,
+        bus: {
+          on: bus.on,
+          emit(type, payload) { say(`${type} ${JSON.stringify(payload ?? {})}`); bus.emit(type, payload) },
+        },
+        sfx(n) { say(`sfx:${n}`) },
+        now: () => new Date(),
+      }
+      window.ctx = ctx
+      window.gsap = gsap
+      try {
+        const mod = await import(/* @vite-ignore */ `/src/toys/${name}.js`)
+        window.toy = mod.mount(document.querySelector('[data-toy]'), ctx)
+      } catch (err) {
+        say('MOUNT FAILED: ' + err.message)
+        console.error(err)
+      }
+    </script>
+  </body>
+</html>
