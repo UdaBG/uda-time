@@ -8,7 +8,7 @@ import { initScroll, lockScroll, gsap, ScrollTrigger } from './core/scroll.js'
 import { Stage } from './gl/stage.js'
 import { Director } from './gl/director.js'
 import { buildStory, KNOT_R, FREE_SPAN, chapters as chapterNames } from './story.js'
-import { initLive, initReveals } from './ui/fx.js'
+import { initLive, initReveals, recutHeadings } from './ui/fx.js'
 import { heatAt } from './core/heat.js'
 import { runLoader } from './ui/loader.js'
 import { initHud } from './ui/hud.js'
@@ -124,7 +124,10 @@ async function boot() {
   }
   // A short, wide window (a large phone held sideways): wide enough for the two-column
   // layouts, with almost no height. (The same query is in chapters.css.)
-  const flat = matchMedia('(min-width: 861px) and (max-height: 500px)')
+  // (Asked afresh each time. A list made once at the start is a step behind in Safari while the
+  // window is being resized: inside the resize itself it still gave the old answer, and the knot
+  // stood in the other layout's place for a moment after a phone was turned.)
+  const flat = () => matchMedia('(min-width: 861px) and (max-height: 500px)').matches
   // There the knot at its usual size is taller than the space between the bars and lies over
   // the end of the heading and the last counter. It stands instead in the room to the right of
   // all the words, between the bars, as large as that room allows.
@@ -135,16 +138,24 @@ async function boot() {
     const right = Math.max(...['.knot__head .t-display', '.knot__meter > div:last-child', '.knot__head .slug'].map((sel) => wordsEnd(document.querySelector(sel))))
     if (!(right > 0) || !(bottom > top)) return null
     const from = right + 12
-    const to = state.w - 8
+    // (with a mouse the camera leans a little towards it, which carries the knot a few pixels
+    // further out while the mouse is over on its side of the screen)
+    const to = state.w - (state.touch || state.reduced ? 8 : 14)
+    // The stage is drawn in perspective, and this far from the middle of the screen a ball
+    // comes out wider than it is: its edge lies 1 / cos of the angle it is seen at further
+    // from its centre. So the room is counted in what will be drawn, not in the ball's own
+    // radius (counted flat, its outer strands were cut off by the edge of the window).
+    const wide = (px) => Math.hypot(1, (px - state.w / 2) / stage.eye)
     // (it swells by about a third as it comes loose: it keeps that much clear of the words and
     // of the two bars, and takes the room back from the edge of the screen)
-    const r = Math.min(natural, (to - from) / 2.3, (bottom - top - 8) / 2.7)
+    const r = Math.min(natural, (to - from) / (1.3 * wide(from) + wide(to)), (bottom - top - 8) / 2.7)
     if (!(r > 36)) return null
-    const cx = Math.min(Math.max((from + to) / 2, from + r * 1.3), to - r)
+    const cx = Math.min(Math.max((from + to) / 2, from + r * 1.3 * wide(from)), to - r * wide(to))
     const x = (cx / state.w) * 2 - 1
     // It comes undone where it stands: the lines it becomes are centred on the same spot, and
-    // are as long as it takes to reach past the left edge of the screen from there.
-    const span = Math.max(FREE_SPAN, ((x + 1.04) * stage.viewW) / stage.fit)
+    // are as long as it takes to reach past the left edge of the screen from there. (Each line
+    // fades out over the last 3% of its length, and that part has to be off the screen too.)
+    const span = Math.max(FREE_SPAN, ((x + 1) * stage.viewW) / (0.92 * stage.fit))
     return { x, y: 1 - (top + bottom) / state.h, scale: r / natural, stay: x, span }
   }
   // On a one-column layout the knot stands between the sentence under the heading and the
@@ -153,7 +164,7 @@ async function boot() {
     if (!stage) return null
     // what the knot measures on screen at full size, its halo included
     const natural = ((KNOT_R * stage.fit * state.h) / stage.viewH) * 1.08
-    if (state.w > 860) return flat.matches ? knotAside(natural) : null
+    if (state.w > 860) return flat() ? knotAside(natural) : null
     const stick = document.querySelector('#knot .scene__stick')
     const rule = document.querySelector('.knot__meter')
     const s = stick?.getBoundingClientRect()
@@ -296,12 +307,13 @@ async function boot() {
   const megaWord = document.querySelector('.mega__word')
   const heroCopy = document.querySelector('[data-hero-copy]')
   const heroNow = document.querySelector('[data-hero-now]')
-  const stacked = matchMedia('(max-width: 760px) and (min-height: 481px), (max-aspect-ratio: 1/1)')
+  // (asked afresh each time, like `flat` above)
+  const stacked = () => matchMedia('(max-width: 760px) and (min-height: 481px), (max-aspect-ratio: 1/1)').matches
   const fitHero = () => {
     if (!megaEl || !megaWord || !heroCopy) return
     root.style.removeProperty('--mega-fit')
     root.style.removeProperty('--now-bottom')
-    if (stacked.matches) return // upright, the man stands between them (see chapters.css)
+    if (stacked()) return // upright, the man stands between them (see chapters.css)
     // where the block above his head ends, so the portrait can start below it
     if (heroNow?.offsetWidth) root.style.setProperty('--now-bottom', `${heroNow.offsetTop + heroNow.offsetHeight}px`)
     const wordH = megaWord.offsetHeight
@@ -317,6 +329,7 @@ async function boot() {
   }
 
   const remeasure = () => {
+    recutHeadings()
     fitHero()
     tellStory()
     hud.measure()

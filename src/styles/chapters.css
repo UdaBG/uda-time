@@ -377,9 +377,10 @@
   .print {
     /* the paper is its 12px border, the photograph (936 / 756 of its own width) and the caption
        (two lines in the small setting, 44px); tilted, it stands 4% of its width taller again.
-       All of that has to fit, with 12px of air above and below it: the camera creeps in on the
-       print while it lies there, and it must not reach the bars before it leaves. */
-    width: min(100%, (100svh - var(--top) - var(--dock) - 50px) / 1.279);
+       All of that has to fit, with 15px of air above and below it (6% of its height): the
+       camera creeps in on the print while it lies there, by up to 4%, and it must not reach
+       the bars before it leaves. */
+    width: min(100%, (100svh - var(--top) - var(--dock) - 56px) / 1.279);
   }
   .print__cap {
     padding: 7px 2px 8px;
@@ -401,9 +402,9 @@
 }
 /* shorter still: the print is narrower than its caption's first line, and the words need the
    lede's line (as on a short phone, above) */
-@media (min-width: 861px) and (max-height: 405px) {
+@media (min-width: 861px) and (max-height: 409px) {
   .print {
-    width: min(100%, (100svh - var(--top) - var(--dock) - 18px) / 1.279);
+    width: min(100%, (100svh - var(--top) - var(--dock) - 24px) / 1.279);
   }
   .print__cap {
     display: none;
@@ -413,6 +414,23 @@
   }
   .origin__copy .t-lede {
     display: none;
+  }
+  /* (without scripts nothing is pinned and the words have the room: the line stays, and the
+     heading makes that room by keeping to one line: its column is 45.8% of the window, and the
+     heading is eleven of its own ems long. On two lines the words filled the screen from bar
+     to bar, with the small print at their head inside the top bar's fade.) */
+  .no-js .origin__copy .t-lede {
+    display: block;
+  }
+  .no-js .origin__copy .t-display {
+    font-size: min(clamp(2.5rem, 1rem + 4.7vw, 7rem), 12svh, 4.1vw);
+  }
+}
+/* (on a window shorter again the words close up as well: otherwise the last of them began
+   behind the bar of links) */
+@media (min-width: 861px) and (max-height: 349px) {
+  .no-js .origin__copy {
+    gap: 0.3rem;
   }
 }
 
@@ -710,6 +728,15 @@
     grid-row: 2;
     place-self: center end;
     margin-block: -0.63em;
+  }
+}
+/* (where the window is not much more than twice as wide as it is tall, a heading sized by the
+   height alone is too long for its column and breaks in two, and the band is then thinner than
+   the line that stands in it: there the heading is sized by the width as well, and stays on
+   one line) */
+@media (min-width: 861px) and (max-height: 460px) {
+  .knot__head .t-display {
+    font-size: min(clamp(2.7rem, 1.2rem + 6.3vw, 8.6rem), 14svh, 6.3vw);
   }
 }
 /* ...and at the height a phone's browser leaves while its own bar is showing, that band is
@@ -1071,6 +1098,16 @@
 .sheet__hint {
   display: flex;
   justify-content: flex-end;
+}
+/* (a screen so wide that every frame is already in view: the strip has nowhere to go, the
+   scene does not hold the page (chapters.js), and the hint would be promising nothing) */
+.sheet__scene.is-free .sheet__hint {
+  visibility: hidden;
+}
+/* (swiped by hand with every frame in view, the margin of bare paper after the last frame
+   would be all there is to swipe to: it goes) */
+.sheet__scene.is-free .sheet__viewport[data-native-scroll] .sheet__strip {
+  padding-inline-end: 0;
 }
 /* on paper the white-hot focus ring disappears; ink does not */
 .sheet :focus-visible {

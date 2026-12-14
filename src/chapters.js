@@ -354,12 +354,34 @@ export function initChapters({ director, stage, hud }) {
   const hint = $('[data-sheet-hint]')
   const marks = $$('.mark path')
   const pinned = () => !state.touch && state.w > 760
+  // (how many screens the scene is long when the strip has a long way to go: as authored)
+  const sheetLen = parseFloat(sheetScene?.style.getPropertyValue('--len')) || 2.3
   let travel = 0
+  let still = false
   function measureSheet() {
-    if (!strip) return
+    if (!strip || !sheetScene) return
     const pin = pinned()
+    sheetScene.classList.remove('is-free') // (measured as it is laid out when it has somewhere to go)
     travel = Math.max(0, strip.scrollWidth - viewport.clientWidth)
-    if (!pin) strip.style.transform = ''
+    delete cache.sheet // (the strip's way has been measured afresh: its place is worked out again)
+    // The scene holds the page only for as long as the strip has somewhere to go. On a very
+    // wide screen the five frames are nearly all in view already: held for its full length, the
+    // page was scrolled for a screen and more while the strip crept a few pixels, or did not
+    // move at all, which reads as a page that is stuck. So the hold is as long as the strip's
+    // way, at half a pixel of film for each pixel scrolled or better, and no longer than it was
+    // made; and with nowhere to go at all, the scene is not held.
+    still = pin && travel < 24
+    const hold = !pin ? sheetLen - 1 : still ? 0 : Math.min(sheetLen - 1, travel / (0.5 * Math.max(1, state.h)))
+    sheetScene.style.setProperty('--len', (1 + hold).toFixed(3))
+    // Swiped by hand it holds nothing either way, but the hint must not promise a swipe that
+    // shows nothing: there the strip's way ends in a margin of bare paper, so it has somewhere
+    // to go only while a frame is still out of view (and with none, the margin goes: css).
+    // (Asked of the last frame itself, wherever the strip has been swiped to: the scroll sizes
+    // are whole numbers, and a frame cut by half a pixel counted as in view.)
+    const last = strip.lastElementChild
+    const fits = pin ? still : !!last && last.getBoundingClientRect().right + viewport.scrollLeft <= viewport.getBoundingClientRect().right
+    sheetScene.classList.toggle('is-free', fits)
+    if (!pin || still) strip.style.transform = ''
     // Where the strip is swiped by hand it is a scroller of its own: the smooth scroll leaves
     // it alone and the keyboard can reach it. Pinned, the page drives it, and a wheel over
     // the photographs must glide like a wheel anywhere else.
@@ -397,7 +419,7 @@ export function initChapters({ director, stage, hud }) {
     if (!sheetScene) return
     const near = progressOf(sheetScene, 'pass')
     if (near > 0.3 && near < 1) drawMarks()
-    if (!pinned()) return
+    if (!pinned() || still) return
     const p = progressOf(sheetScene)
     if (!changed(cache, 'sheet', p)) return
     const x = -travel * smooth(map(p, 0.04, 0.96, 0, 1))

@@ -65,6 +65,10 @@ export class Stage {
   get worldPerPx() {
     return (2 * CAM_Z * Math.tan((FOV * Math.PI) / 360)) / state.h
   }
+  // how far the camera stands from the plane the figures are drawn on, in screen pixels
+  get eye() {
+    return CAM_Z / this.worldPerPx
+  }
 
   setHeroSlot(el) {
     this.heroSlot = el
