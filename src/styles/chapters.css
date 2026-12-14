@@ -301,6 +301,16 @@
   will-change: transform, opacity;
   transform-origin: 0 50%;
 }
+/* The print and the words are moved by the scroll, frame by frame, and measured with their
+   transforms taken off for an instant (chapters.js). Reduced motion leaves a transition a
+   thousandth of a millisecond long on everything, and that is enough for Safari's engine to
+   read them where they were instead of where they stand: with the system asking for stillness
+   and the Motion switch on, a resize after this scene then sent the photograph off the screen
+   instead of through the lens. Neither of the two is ever meant to ease. */
+.print,
+.origin__copy {
+  transition: none !important;
+}
 .origin__copy .t-display {
   font-size: clamp(2.5rem, 1rem + 4.7vw, 7rem);
 }

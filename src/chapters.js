@@ -161,11 +161,64 @@ export function initChapters({ director, stage, hud }) {
   const lensMark = print?.querySelector('[data-lens]')
   const printImg = print?.querySelector('.print__img')
   let lens = { x: 0, y: 0, r: 0 }
+  // The words beside the photograph arrive stretched and leave stretched, as everything on
+  // this page does at speed. But these are scrubbed by the scroll, so a reader can stop
+  // anywhere on the way, and the stretch has to fit where it stands. It used to grow from the
+  // words' left edge by two fifths of their width whatever the window, which put the end of
+  // every line outside it until the words were most of the way in: a few letters on a desktop,
+  // a third of each line on a narrow window. Now it takes the room there is beside the words
+  // and no more.
+  const EDGE = 10 // px kept between the stretched words and the window's edge
+  const OFF_PAPER = 20 // … and between them and the photograph
+  // How much wider than they are set the words get (0.4: by two fifths) and the point they
+  // stretch about (px from their block's left edge): arriving, and leaving.
+  let words = { in: 0, inAbout: 0, out: 0, outAbout: 0 }
+  function measureWords(printBox, paper, stick) {
+    if (!originCopy) return
+    const prev = originCopy.style.transform
+    originCopy.style.transform = 'none'
+    const box = originCopy.getBoundingClientRect()
+    // (the ink, not the box: the lines are ragged, and on a wide window they stop well short of it)
+    let left = Infinity
+    let right = -Infinity
+    const range = document.createRange()
+    const walk = document.createTreeWalker(originCopy, NodeFilter.SHOW_TEXT)
+    while (walk.nextNode()) {
+      range.selectNodeContents(walk.currentNode)
+      for (const line of range.getClientRects()) {
+        if (line.width < 1) continue
+        left = Math.min(left, line.left)
+        right = Math.max(right, line.right)
+      }
+    }
+    originCopy.style.transform = prev
+    words = { in: 0, inAbout: 0, out: 0, outAbout: 0 }
+    if (!(right > left)) return
+    const width = right - left
+    const beside = printBox.left < left && printBox.bottom > box.top && printBox.top < box.bottom
+    const from = Math.max(stick.left + EDGE, beside ? paper.right + OFF_PAPER : -Infinity)
+    const roomL = Math.max(0, left - from)
+    const roomR = Math.max(0, stick.right - EDGE - right)
+    // Arriving: out to the window's edge on the right, and back towards the photograph on the
+    // left (to the window's other edge, when the photograph lies above them). About their own
+    // left edge, as ever, wherever the whole stretch fits on the right; otherwise about the
+    // point that brings the ends of the lines to the window's edge at full stretch, and what
+    // is left of it goes the other way.
+    words.in = Math.min(0.4, (roomL + roomR) / width)
+    words.inAbout = (words.in > 0 ? Math.max(left, right - roomR / words.in) : left) - box.left
+    // Leaving: to the right only, about their left edge. By then the photograph is on its way
+    // towards the reader and growing into the room on that side: stretched back into it, the
+    // first letters of every line lay on the paper while they could still be read.
+    words.out = Math.min(0.5, roomR / width)
+    words.outAbout = left - box.left
+  }
   function measureOrigin() {
     if (!print) return
     const prev = print.style.transform
     print.style.transform = 'none'
     const r = print.getBoundingClientRect()
+    // (the paper is tilted on the print, so its corners stand a little outside it)
+    const paper = (print.querySelector('.print__paper') || print).getBoundingClientRect()
     // The camera's lens in the photograph, as a point on screen when the scene is pinned. A
     // sizeless mark sits on the middle of the glass, so this is where the lens really is:
     // the paper's border, the caption underneath and the paper's own tilt are all in it.
@@ -179,7 +232,17 @@ export function initChapters({ director, stage, hud }) {
     // inside it, black on black, so it grows out of the glass instead of appearing on it)
     const imgW = printImg ? printImg.offsetWidth : r.width
     lens = { x: m.left, y: m.top - stick.top, r: imgW * 0.024 }
+    measureWords(r, paper, stick)
   }
+  let fontsMoved = false // a face has been on its way since this scene was last measured for it
+  let fontsUntil = 0 // … and it is measured in every frame until then (ms)
+  // (a face can also come and go between two frames, out of a cache, with no frame to see it
+  // on its way: the set of fonts says that much itself)
+  const fontsStirred = () => {
+    fontsMoved = true
+    fontsUntil = performance.now() + 400
+  }
+  for (const what of ['loading', 'loadingdone', 'loadingerror']) document.fonts?.addEventListener?.(what, fontsStirred)
   let irisR = -1
   const setIris = (radius, x, y) => {
     // (open, never under 3px: the gradient's inner stop sits 2px inside the radius, and a
@@ -198,7 +261,22 @@ export function initChapters({ director, stage, hud }) {
     if (!origin) return
     const p = progressOf(origin)
     const near = progressOf(origin, 'pass')
+    // A web font that lands after the page has opened is in the lines before the page is told
+    // so: a frame before in one engine, and in the other the set of fonts says "loaded" in the
+    // same breath, with nothing left to say it is over. The words' stretch is cut to the room
+    // their lines leave, so while any face is on its way, and for a moment after the last has
+    // landed, this scene is measured as it is drawn. (Faces that came and went while it was
+    // off screen: once, when it is next on.)
+    const loading = document.fonts?.status === 'loading'
+    if (loading) fontsMoved = true
     if (near <= 0 || near >= 1) return
+    if (loading) fontsUntil = performance.now() + 400
+    // (not with motion reduced: nothing is stretched then, so there is nothing to keep right)
+    if (!state.reduced && (fontsMoved || performance.now() < fontsUntil)) {
+      fontsMoved = loading
+      measureOrigin()
+      delete cache.origin
+    }
     // (both only ever grow with the scroll, so their sum moves whenever either does: the
     // print flies in while the scene is still on its way up, before `p` has left zero)
     if (!changed(cache, 'origin', p + near)) return
@@ -229,9 +307,9 @@ export function initChapters({ director, stage, hud }) {
     const rot = (1 - arrive) * 24 - creep * 0.8 - z * 4
     const tx = (state.w / 2 - lens.x) * z + fx
     const ty = (state.h / 2 - lens.y) * z + fy
-    const c = smooth(map(p, 0.14, 0.41, 0, 1)) * (1 - smooth(map(p, 0.59, 0.78, 0, 1)))
+    const into = smooth(map(p, 0.14, 0.41, 0, 1))
     const leaving = smooth(map(p, 0.59, 0.78, 0, 1))
-    originCopy.style.opacity = c
+    originCopy.style.opacity = into * (1 - leaving)
     if (state.reduced) {
       // no flying in, no falling through the lens: the print is simply there, then is not
       print.style.transform = 'rotate(-2deg)'
@@ -246,7 +324,15 @@ export function initChapters({ director, stage, hud }) {
     // been enlarged past what the photograph can carry.
     const open = easeIn(map(p, 0.725, 0.95, 0, 1))
     setIris(open > 0 ? lens.r * scale + open * Math.hypot(state.w, state.h) : 0, lens.x + tx, lens.y + ty)
-    originCopy.style.transform = `scaleX(${(1 + (1 - smooth(map(p, 0.14, 0.41, 0, 1))) * 0.4 + leaving * 0.5).toFixed(3)})`
+    // (in by up to two fifths, out by up to a half: see measureWords. The two stretch about
+    // different points, and one hands over to the other while the words stand at their own
+    // width: they are all the way in well before they start to leave.)
+    const about = leaving > 0 ? words.outAbout : words.inAbout
+    if (cache.wordsAbout !== about) {
+      cache.wordsAbout = about
+      originCopy.style.transformOrigin = `${about.toFixed(1)}px 50%`
+    }
+    originCopy.style.transform = `scaleX(${(1 + (1 - into) * words.in + leaving * words.out).toFixed(3)})`
   })
 
   // ───────────── 02 · figures talk to the stage ─────────────
